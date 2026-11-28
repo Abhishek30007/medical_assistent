@@ -40,7 +40,8 @@ Inside the native shell, `www/js/native.js` switches to the Capacitor plugins (L
 
 | Area | What it does | Where |
 | --- | --- | --- |
-| Onboarding | Phone + OTP, Senior / Caregiver mode, quick health profile, meal times, caregiver contact | `app.js` → `login`, `mode`, `setup` |
+| Accounts | Firebase Authentication (email/password, Google), stays signed in, protected screens, sign-out clears the device; data mirrored to Cloud Firestore under `users/{uid}`; caregivers get read-only access only when the patient adds them. See [FIREBASE_SETUP.md](FIREBASE_SETUP.md) | `js/cloud/`, `firestore.rules`, `server/auth.mjs` |
+| Onboarding | Account sign-in (or the offline demo), Senior / Caregiver mode, quick health profile, meal times, caregiver contact | `app.js` → `login`, `mode`, `setup` |
 | Reminders | Meal-anchored dose times, Due Now card, snooze, missed-dose alerts, caregiver escalation for critical doses, refill radar | `schedule.js`, `app.js` → `tick` |
 | **Validation Agent** | 7 tools: match medicine, indication, dose range, drug–drug, drug–condition, duplicates, doctor-vs-patient timing. Gives each medicine a 0–100% evidence score with source links | `agents/validation.js` |
 | **Diet Chart Agent** | Daily nutrient targets (ICMR-NIN based), tap a nutrient → 3–4 Indian food options, flags food–drug clashes (grapefruit, potassium, vitamin K), meal plan | `agents/diet.js`, `data/foods.js` |
@@ -67,6 +68,7 @@ Inside the native shell, `www/js/native.js` switches to the Capacitor plugins (L
 
 ```bash
 npm test            # unit tests + mocked agent tests (no network, no API key)
+npm run test:firebase  # Firebase emulators (needs Java 11+ and firebase-tools): rules, auth, Firestore sync, backend token checks
 npm run test:agent  # only the agent tests: tool and source selection, grounding, citations,
                     # approval flow, dose-change refusals, unsupported questions, offline mode
 npm run test:live   # live requests to DailyMed, MedlinePlus, CDSCO / ICMR-NIN / WHO homepages

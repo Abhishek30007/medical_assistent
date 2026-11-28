@@ -33,17 +33,22 @@ export function agentContext(state) {
   };
 }
 
-export function createAgentClient({ base = '', fetchImpl = globalThis.fetch?.bind(globalThis), timeoutMs = 90000, healthTtlMs = 60000, now = () => Date.now() } = {}) {
+// getToken: async () => Firebase ID token or null. Sent as "Authorization: Bearer"; the server verifies it.
+export function createAgentClient({ base = '', fetchImpl = globalThis.fetch?.bind(globalThis), timeoutMs = 90000, healthTtlMs = 60000, now = () => Date.now(), getToken = null } = {}) {
   let cached = null;
+  let tokenFn = getToken;
 
   async function call(path, { method = 'GET', body, timeout = timeoutMs } = {}) {
     if (typeof fetchImpl !== 'function') return { ok: false, status: 0, data: null, error: 'offline' };
     let timer;
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     try {
+      const headers = body ? { 'Content-Type': 'application/json' } : {};
+      const token = tokenFn ? await Promise.resolve(tokenFn()).catch(() => null) : null;
+      if (token) headers.Authorization = `Bearer ${token}`;
       const pending = fetchImpl(`${base}${path}`, {
         method,
-        headers: body ? { 'Content-Type': 'application/json' } : {},
+        headers,
         body: body ? JSON.stringify(body) : undefined,
         signal: ctrl?.signal,
       });
@@ -64,12 +69,14 @@ export function createAgentClient({ base = '', fetchImpl = globalThis.fetch?.bin
   });
 
   return {
+    setTokenProvider(fn) { tokenFn = fn; cached = null; },
+
     async health({ force = false } = {}) {
       if (!force && cached && now() - cached.at < healthTtlMs) return cached.value;
       const r = await call('/api/health', { timeout: 8000 });
       const value = r.ok && r.data?.ok === true
-        ? { available: true, gemini: r.data.gemini === true, model: r.data.model || null, reason: r.data.gemini ? null : 'not_configured' }
-        : { available: false, gemini: false, model: null, reason: r.error || `http_${r.status}` };
+        ? { available: true, gemini: r.data.gemini === true, model: r.data.model || null, reason: r.data.gemini ? null : 'not_configured', auth: r.data.auth || 'off' }
+        : { available: false, gemini: false, model: null, reason: r.error || `http_${r.status}`, auth: 'off' };
       cached = { at: now(), value };
       return value;
     },
@@ -79,7 +86,7 @@ export function createAgentClient({ base = '', fetchImpl = globalThis.fetch?.bin
       if (!text) return { status: 'invalid_input', message: 'Type a question first.' };
       const r = await call('/api/agent', { method: 'POST', body: { message: text, history: history.slice(-8), profile, medicines, sessionId } });
       if (r.data && typeof r.data.status === 'string') return r.data;
-      if (r.status === 404) cached = null;
+      if (r.status === 404 || r.status === 401) cached = null;
       return offline(r.error || 'bad_response');
     },
 

@@ -1,0 +1,108 @@
+rules_version = '2';
+// MedPay Firestore security rules.
+// - Each user reads and writes only users/{their uid}/...
+// - A caregiver can READ a patient's records only after the patient adds the caregiver's uid
+//   under users/{patient}/caregivers/{caregiverUid}. Caregivers can never write.
+// - Every write must carry a server timestamp (updatedAt == request.time) and the writer's uid.
+// - Reminders can only exist for medicines the user confirmed (verified == true).
+// - Approved schedules and evidence records are write-once history.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function caregiverPath(uid) { return /databases/$(database)/documents/users/$(uid)/caregivers/$(request.auth.uid); }
+    function isCaregiver(uid) {
+      return signedIn() && request.auth.uid != uid && exists(caregiverPath(uid))
+        && get(caregiverPath(uid)).data.permissions.read == true;
+    }
+    function canRead(uid) { return isOwner(uid) || isCaregiver(uid); }
+
+    function d() { return request.resource.data; }
+    function stamped() { return d().updatedAt == request.time; }
+    function unknownOr(v, t) { return v == 'unknown' || (t == 'number' && v is number && v > 0) || (t == 'int' && v is int && v >= 0) || (t == 'string' && v is string && v.size() <= 300); }
+    function isSlot(s) { return s in ['morning', 'afternoon', 'night']; }
+    function isTime(t) { return t is string && t.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'); }
+    function isDate(t) { return t is string && t.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+
+    match /users/{uid} {
+      allow read: if canRead(uid);
+      allow create, update: if isOwner(uid) && stamped()
+        && d().keys().hasOnly(['ownerUid', 'email', 'profile', 'settings', 'updatedAt'])
+        && d().ownerUid == uid && d().profile is map && d().settings is map;
+      allow delete: if false;
+
+      match /medicines/{id} {
+        allow read: if canRead(uid);
+        allow create, update: if isOwner(uid) && stamped() && validMedicine(uid);
+        allow delete: if isOwner(uid);
+      }
+      function validMedicine(uid) {
+        return d().updatedBy == uid
+          && d().name is string && d().name.size() > 0 && d().name.size() <= 100
+          && d().localId is string
+          && unknownOr(d().strength, 'number')
+          && (d().timesPerDay == 'unknown' || (d().timesPerDay is int && d().timesPerDay >= 1 && d().timesPerDay <= 6))
+          && d().meal in ['before', 'after', 'with', 'empty', 'any', 'unknown']
+          && d().verified is bool
+          // a confirmed medicine records who confirmed it; an unconfirmed one has no confirmer
+          && (d().verified ? d().verifiedBy is string : d().verifiedBy == null);
+      }
+
+      match /prescriptions/{id} {
+        allow read: if canRead(uid);
+        allow create, update: if isOwner(uid) && stamped() && d().updatedBy == uid
+          && d().status in ['verified', 'unverified'] && d().name is string
+          && (d().status == 'verified' ? d().verifiedBy is string : (d().verifiedBy == null && d().timesPerDay == 'unknown'));
+        allow delete: if false;
+      }
+
+      match /schedules/{id} {
+        allow read: if canRead(uid);
+        // Created once when the user presses Approve; an approval is never edited or removed.
+        allow create: if isOwner(uid) && stamped() && d().approvedAt == request.time
+          && d().status == 'approved' && d().approvedBy == uid && d().proposalId == id
+          && d().items is list && d().items.size() > 0;
+        allow update, delete: if false;
+      }
+
+      match /reminders/{id} {
+        allow read: if canRead(uid);
+        // Only for a medicine the user confirmed (checked against the stored medicine),
+        // one document per medicine and slot, so duplicates are impossible.
+        allow create, update: if isOwner(uid) && stamped() && d().updatedBy == uid
+          && isSlot(d().slot) && isTime(d().time) && d().strength is number && d().strength > 0
+          && id == d().medicineId + '_' + d().slot
+          && getAfter(/databases/$(database)/documents/users/$(uid)/medicines/$(d().medicineId)).data.verified == true;
+        allow delete: if isOwner(uid);
+      }
+
+      match /adherence/{id} {
+        allow read: if canRead(uid);
+        allow create, update: if isOwner(uid) && stamped() && d().recordedAt == request.time
+          && d().recordedBy == uid && d().status in ['taken', 'missed', 'skipped'] && isDate(d().date)
+          && id == d().date + '_' + d().key;
+        allow delete: if false;
+      }
+
+      match /evidence/{id} {
+        allow read: if canRead(uid);
+        allow create: if isOwner(uid) && stamped() && d().retrievedAt == request.time && d().recordedBy == uid
+          && d().status in ['ok', 'partial', 'not_found', 'unavailable'] && d().sources is list;
+        allow update, delete: if false;
+      }
+
+      match /caregivers/{caregiverUid} {
+        // The patient sees all their caregivers; a caregiver can see only their own grant.
+        allow read: if isOwner(uid) || (signedIn() && request.auth.uid == caregiverUid);
+        // Only the patient can authorise a caregiver, and only for read access.
+        allow create, update: if isOwner(uid) && stamped() && caregiverUid != uid
+          && d().grantedBy == uid && d().permissions == { 'read': true };
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} { allow read, write: if false; }
+  }
+}
