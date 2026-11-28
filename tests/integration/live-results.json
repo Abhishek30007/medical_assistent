@@ -1,0 +1,233 @@
+{
+  "runAt": "2026-11-28T18:22:53.045Z",
+  "node": "v22.13.1",
+  "results": [
+    {
+      "name": "retrieve metformin",
+      "status": "ok",
+      "attempts": [
+        {
+          "source": "dailymed",
+          "outcome": "found",
+          "httpStatus": 200,
+          "url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=metformin&pagesize=10"
+        },
+        {
+          "source": "medlineplus",
+          "outcome": "found",
+          "httpStatus": 200,
+          "url": "https://connect.medlineplus.gov/service?mainSearchCriteria.v.cs=2.16.840.1.113883.6.88&mainSearchCriteria.v.dn=metformin&knowledgeResponseType=application/json"
+        }
+      ],
+      "documents": [
+        {
+          "source": "dailymed",
+          "documentId": "b8004451-7b26-425b-b5ea-cbb1b08e30e3",
+          "title": "METFORMIN HYDROCHLORIDE (METFORMIN HYDROCHLORIDE) TABLET, FILM COATED METFORMIN HYDROCHLORIDE TABLET, FILM COATED [MARKSANS PHARMA LIMITED]",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b8004451-7b26-425b-b5ea-cbb1b08e30e3"
+        },
+        {
+          "source": "medlineplus",
+          "documentId": "https://medlineplus.gov/druginfo/meds/a696005.html",
+          "title": "Metformin",
+          "url": "https://medlineplus.gov/druginfo/meds/a696005.html"
+        },
+        {
+          "source": "medlineplus",
+          "documentId": "https://medlineplus.gov/diabetesmedicines.html",
+          "title": "Diabetes Medicines",
+          "url": "https://medlineplus.gov/diabetesmedicines.html"
+        }
+      ],
+      "sample": [
+        {
+          "source": "dailymed",
+          "section": "Indications and usage",
+          "passage": "1 INDICATIONS & USAGE Metformin Hydrochloride Tablets, USP is indicated as an adjunct to diet and exercise to improve glycemic control in adults and pediatric patients 10 years of age and older with type 2 diabetes mellitus. Metformin Hydrochloride Tablet is a biguanide indicated as an adjunct to di",
+          "retrievedAt": "2026-11-28T18:23:00.645Z"
+        },
+        {
+          "source": "dailymed",
+          "section": "Dosage and administration",
+          "passage": "2 DOSAGE & ADMINISTRATION 2.1 Adult Dosage The recommended starting dose of Metformin Hydrochloride Tablet is 500 mg orally twice a day or 850 mg once a day, given with meals. Increase the dose in increments of 500 mg weekly or 850 mg every 2 weeks on the basis of glycemic control and tolerability, ",
+          "retrievedAt": "2026-11-28T18:23:00.645Z"
+        },
+        {
+          "source": "dailymed",
+          "section": "Contraindications",
+          "passage": "4 CONTRAINDICATIONS Metformin Hydrochloride Tablets are contraindicated in patients with: Severe renal impairment (eGFR below 30 mL/min/1.73 m 2 ) [see Warnings and Precautions (5.1)]. Hypersensitivity to metformin Acute or chronic metabolic acidosis, including diabetic ketoacidosis, with or without",
+          "retrievedAt": "2026-11-28T18:23:00.645Z"
+        }
+      ]
+    },
+    {
+      "name": "retrieve amlodipine",
+      "status": "ok",
+      "attempts": [
+        {
+          "source": "dailymed",
+          "outcome": "found",
+          "httpStatus": 200,
+          "url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=amlodipine&pagesize=10"
+        },
+        {
+          "source": "medlineplus",
+          "outcome": "found",
+          "httpStatus": 200,
+          "url": "https://connect.medlineplus.gov/service?mainSearchCriteria.v.cs=2.16.840.1.113883.6.88&mainSearchCriteria.v.dn=amlodipine&knowledgeResponseType=application/json"
+        }
+      ],
+      "documents": [
+        {
+          "source": "dailymed",
+          "documentId": "3e0fbf93-cc64-4fa5-b586-c2020614c884",
+          "title": "AMLODIPINE BESYLATE TABLET [REMEDYREPACK INC.]",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3e0fbf93-cc64-4fa5-b586-c2020614c884"
+        },
+        {
+          "source": "medlineplus",
+          "documentId": "https://medlineplus.gov/druginfo/meds/a692044.html",
+          "title": "Amlodipine",
+          "url": "https://medlineplus.gov/druginfo/meds/a692044.html"
+        }
+      ],
+      "sample": [
+        {
+          "source": "dailymed",
+          "section": "Indications and usage",
+          "passage": "1 INDICATIONS AND USAGE Amlodipine besylate tablets are calcium channel blockers and may be used alone or in combination with other antihypertensive and antianginal agents for the treatment of: Hypertension ( 1.1 ) Amlodipine besylate tablets are indicated for the treatment of hypertension, to lower",
+          "retrievedAt": "2026-11-28T18:23:03.678Z"
+        },
+        {
+          "source": "dailymed",
+          "section": "Dosage and administration",
+          "passage": "2 DOSAGE AND ADMINISTRATION Adult recommended starting dose: 5 mg once daily with maximum dose 10 mg once daily. ( 2.1 ) Small, fragile, or elderly patients, or patients with hepatic insufficiency may be started on 2.5 mg once daily. ( 2.1 ) Pediatric starting dose: 2.5 mg to 5 mg once daily. ( 2.2 ",
+          "retrievedAt": "2026-11-28T18:23:03.678Z"
+        },
+        {
+          "source": "dailymed",
+          "section": "Contraindications",
+          "passage": "4 CONTRAINDICATIONS Known sensitivity to amlodipine ( 4 ) Amlodipine besylate tablets are contraindicated in patients with known sensitivity to amlodipine.",
+          "retrievedAt": "2026-11-28T18:23:03.678Z"
+        }
+      ]
+    },
+    {
+      "name": "retrieve levothyroxine",
+      "status": "ok",
+      "attempts": [
+        {
+          "source": "dailymed",
+          "outcome": "found",
+          "httpStatus": 200,
+          "url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=levothyroxine&pagesize=10"
+        },
+        {
+          "source": "medlineplus",
+          "outcome": "found",
+          "httpStatus": 200,
+          "url": "https://connect.medlineplus.gov/service?mainSearchCriteria.v.cs=2.16.840.1.113883.6.88&mainSearchCriteria.v.dn=levothyroxine&knowledgeResponseType=application/json"
+        }
+      ],
+      "documents": [
+        {
+          "source": "dailymed",
+          "documentId": "398a00d0-1247-4f6f-b4c1-dade399cc417",
+          "title": "LEVOTHYROXINE SODIUM TABLET [PREFERRED PHARMACEUTICALS, INC.]",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=398a00d0-1247-4f6f-b4c1-dade399cc417"
+        },
+        {
+          "source": "medlineplus",
+          "documentId": "https://medlineplus.gov/druginfo/meds/a682461.html",
+          "title": "Levothyroxine",
+          "url": "https://medlineplus.gov/druginfo/meds/a682461.html"
+        }
+      ],
+      "sample": [
+        {
+          "source": "dailymed",
+          "section": "Indications and usage",
+          "passage": "1 INDICATIONS AND USAGE Hypothyroidism Levothyroxine Sodium Tablets are indicated in adult and pediatric patients, including neonates, as a replacement therapy in primary (thyroidal), secondary (pituitary), and tertiary (hypothalamic) congenital or acquired hypothyroidism. Pituitary Thyrotropin (Thy",
+          "retrievedAt": "2026-11-28T18:23:04.577Z"
+        },
+        {
+          "source": "dailymed",
+          "section": "Dosage and administration",
+          "passage": "2 DOSAGE AND ADMINISTRATION • Administer once daily, preferably on an empty stomach, one-half to one hour before breakfast. ( 2.1 ) • Administer at least 4 hours before or after drugs that are known to interfere with absorption. ( 2.1 ) • Evaluate the need for dose adjustments when regularly adminis",
+          "retrievedAt": "2026-11-28T18:23:04.577Z"
+        },
+        {
+          "source": "dailymed",
+          "section": "Contraindications",
+          "passage": "4 CONTRAINDICATIONS Levothyroxine Sodium Tablets are contraindicated in patients with uncorrected adrenal insufficiency [see Warnings and Precautions (5.4)] . • Uncorrected adrenal insufficiency ( 4 )",
+          "retrievedAt": "2026-11-28T18:23:04.577Z"
+        }
+      ]
+    },
+    {
+      "name": "retrieve zzqxfakedrug",
+      "status": "not_found",
+      "attempts": [
+        {
+          "source": "dailymed",
+          "outcome": "not_found",
+          "httpStatus": 200,
+          "url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=zzqxfakedrug&pagesize=10"
+        },
+        {
+          "source": "medlineplus",
+          "outcome": "not_found",
+          "httpStatus": 200,
+          "url": "https://connect.medlineplus.gov/service?mainSearchCriteria.v.cs=2.16.840.1.113883.6.88&mainSearchCriteria.v.dn=zzqxfakedrug&knowledgeResponseType=application/json"
+        }
+      ]
+    },
+    {
+      "name": "label check metformin vs amlodipine",
+      "result": "mentioned",
+      "matchedTerm": "calcium channel blocker",
+      "passage": "...Thiazides and other diuretics, corticosteroids, phenothiazines, thyroid products, estrogens, oral contraceptives, phenytoin, nicotinic acid, sympathomimetics, calcium channel blockers, and isoniazid. Carbonic anhydrase inhibitors may increase risk of lactic acidosis. Consider more frequent monitoring (7) Drugs that reduce metformin clearance (such as ranolazine, vandetanib, dolutegravir, and cime...",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b8004451-7b26-425b-b5ea-cbb1b08e30e3"
+    },
+    {
+      "name": "nutrition routing",
+      "status": "no_api",
+      "references": [
+        {
+          "source": "icmr_nin",
+          "sourceName": "ICMR-National Institute of Nutrition",
+          "url": "https://www.nin.res.in/",
+          "level": "site (not a specific document)"
+        },
+        {
+          "source": "who",
+          "sourceName": "World Health Organization",
+          "url": "https://www.who.int/",
+          "level": "site (not a specific document)"
+        }
+      ],
+      "limitations": [
+        "ICMR-NIN publishes dietary guidelines and food tables as PDFs; it has no documented public API. Diet targets in MedPay are a manual summary and are not live-retrieved.",
+        "WHO's public API (Global Health Observatory) serves statistics, not medicine or diet guidance text. Guidance such as salt limits is published as documents and is not live-retrieved."
+      ]
+    },
+    {
+      "name": "CDSCO homepage",
+      "url": "https://cdsco.gov.in/",
+      "status": 200,
+      "note": "No documented public API for medicine/diet guidance; not used for retrieval."
+    },
+    {
+      "name": "ICMR-NIN homepage",
+      "url": "https://www.nin.res.in/",
+      "status": 200,
+      "note": "No documented public API for medicine/diet guidance; not used for retrieval."
+    },
+    {
+      "name": "WHO homepage",
+      "url": "https://www.who.int/",
+      "status": 200,
+      "note": "No documented public API for medicine/diet guidance; not used for retrieval."
+    }
+  ]
+}

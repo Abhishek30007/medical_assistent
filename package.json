@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "vendor:ocr": "node scripts/vendor-ocr.js",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:live": "node --test \"tests/integration/*.test.mjs\"",
+    "fixtures": "node scripts/make-fixtures.cjs",
     "cap:add:android": "npx cap add android",
     "cap:sync": "npx cap sync",
     "cap:open:android": "npx cap open android"

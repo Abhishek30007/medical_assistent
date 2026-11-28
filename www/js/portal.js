@@ -77,7 +77,7 @@ function render() {
 
   <section class="card">
     <h2 style="margin-top:0">Safety check (Validation Agent)</h2>
-    ${v.conflicts.length ? v.conflicts.map((c) => `<div style="margin-bottom:10px"><span class="pill ${c.band.key}">${c.score}% · ${esc(c.band.label)}</span><br><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.why)}</span></div>`).join('') : '<span class="pill good">No conflicts found</span><p class="small muted">All medicines match official label data.</p>'}
+    ${v.conflicts.length ? v.conflicts.map((c) => `<div style="margin-bottom:10px"><span class="pill ${c.band.key}">${c.score}% · ${esc(c.band.label)}</span><br><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.why)}</span></div>`).join('') : '<span class="pill good">No conflicts found</span><p class="small muted">No conflicts listed in MedPay’s built-in table. This is not proof of safety.</p>'}
   </section>
 
   <section class="card" id="reports">

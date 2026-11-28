@@ -1,0 +1,48 @@
+{
+  "feed": {
+    "base": "https://medlineplus.gov/",
+    "lang": "en",
+    "xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "title": {
+      "type": "text",
+      "_value": "MedlinePlus Connect"
+    },
+    "updated": {
+      "_value": "2026-11-28T18:16:18Z"
+    },
+    "id": {
+      "_value": ""
+    },
+    "author": {
+      "name": {
+        "_value": "U.S. National Library of Medicine"
+      },
+      "uri": {
+        "_value": "https://www.nlm.nih.gov"
+      }
+    },
+    "subtitle": {
+      "type": "text",
+      "_value": "MedlinePlus Connect results for RXCUI"
+    },
+    "category": [
+      {
+        "scheme": "mainSearchCriteria.v.c",
+        "term": ""
+      },
+      {
+        "scheme": "mainSearchCriteria.v.cs",
+        "term": "RXNORM"
+      },
+      {
+        "scheme": "mainSearchCriteria.v.dn",
+        "term": "zzqxfakedrug"
+      },
+      {
+        "scheme": "informationRecipient",
+        "term": "PAT"
+      }
+    ],
+    "entry": []
+  }
+}

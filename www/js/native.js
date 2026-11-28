@@ -136,5 +136,18 @@ export async function openCamera(video) {
   return () => stream.getTracks().forEach((t) => t.stop());
 }
 
+// ---------- HTTP for official sources ----------
+// DailyMed sends no CORS header, so browsers block it. Inside the phone app we use Capacitor's
+// native HTTP client (not subject to CORS); in the browser we fall back to fetch.
+export function httpFetch() {
+  const H = plugin('CapacitorHttp');
+  if (!H) return globalThis.fetch?.bind(globalThis);
+  return async (url, opts = {}) => {
+    const r = await H.request({ url, method: 'GET', headers: opts.headers || {}, responseType: 'text', connectTimeout: 12000, readTimeout: 12000 });
+    const body = typeof r.data === 'string' ? r.data : JSON.stringify(r.data ?? '');
+    return { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => body };
+  };
+}
+
 export const online = () => navigator.onLine;
 export { isNative };

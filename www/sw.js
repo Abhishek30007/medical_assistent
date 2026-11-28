@@ -6,7 +6,7 @@ const ASSETS = [
   './', './index.html', './portal.html', './styles.css', './manifest.json', './icons/icon.svg',
   './js/app.js', './js/portal.js', './js/scanner.js', './js/store.js', './js/schedule.js', './js/native.js', './js/ui.js',
   './js/data/medicines.js', './js/data/foods.js',
-  './js/agents/validation.js', './js/agents/diet.js', './js/agents/helper.js',
+  './js/agents/validation.js', './js/agents/diet.js', './js/agents/helper.js', './js/agents/retrieval.js',
 ];
 
 self.addEventListener('install', (e) => {
