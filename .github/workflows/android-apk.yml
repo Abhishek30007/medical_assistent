@@ -1,0 +1,53 @@
+# Builds the MedPay Android app (APK) in the cloud on every push to main.
+# Download it from: GitHub repo -> Actions -> latest "Build Android APK" run -> Artifacts -> MedPay-apk
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Add phone permissions (camera, mic, notifications, fingerprint)
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          for p in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS USE_BIOMETRIC SCHEDULE_EXACT_ALARM; do
+            grep -q "android.permission.$p\"" "$MANIFEST" || sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" "$MANIFEST"
+          done
+          cat "$MANIFEST"
+
+      - name: Copy web app into the native shell
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MedPay-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
