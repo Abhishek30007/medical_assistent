@@ -21,7 +21,9 @@ npm start            # serves ./www at http://localhost:5173
 - Phone app: http://localhost:5173 → tap **Try the demo (Ramesh, 72)**, or sign up (demo OTP `4829`).
 - Caregiver portal: http://localhost:5173/portal.html (same device/browser — it reads the same offline store and updates live).
 
-No build step and no dependencies are needed for the web app.
+No build step and no dependencies are needed for the web app. The server and the test scripts need **Node 22 or newer** (`--env-file-if-exists` and glob test paths).
+
+To turn on the Gemini AI Helper, put your own key in `.env` as `GEMINI_API_KEY=...` and restart `npm start`. Without a key the helper says so and falls back to MedPay's built-in rules.
 
 ### Native shell (Android)
 
@@ -42,14 +44,15 @@ Inside the native shell, `www/js/native.js` switches to the Capacitor plugins (L
 | Reminders | Meal-anchored dose times, Due Now card, snooze, missed-dose alerts, caregiver escalation for critical doses, refill radar | `schedule.js`, `app.js` → `tick` |
 | **Validation Agent** | 7 tools: match medicine, indication, dose range, drug–drug, drug–condition, duplicates, doctor-vs-patient timing. Gives each medicine a 0–100% evidence score with source links | `agents/validation.js` |
 | **Diet Chart Agent** | Daily nutrient targets (ICMR-NIN based), tap a nutrient → 3–4 Indian food options, flags food–drug clashes (grapefruit, potassium, vitamin K), meal plan | `agents/diet.js`, `data/foods.js` |
-| AI Helper | Goal in plain words → uses app tools → shows **why** → user approves | `agents/helper.js` |
+| AI Helper | With the server's Gemini agent: answers grounded in DailyMed / MedlinePlus passages, with citation chips, verified vs unverified warnings, "Could not verify", "Ask your doctor or pharmacist" and missing details. The agent can only **propose** a reminder schedule; the user approves or rejects it, and only then are reminders created. Offline or with no key: the built-in rules (goal in plain words → app tools → **why** → user approves) | `agents/agent-client.js`, `agents/agent-view.js`, `agents/helper.js`, `server/` |
 | Precautions | How to take, avoid, watch for, if missed — per medicine, with official source links | `data/medicines.js` |
 | Scanner | On-device OCR of strip / prescription text (camera or photo upload) → brand, salt and strength matched to the medicine table; prescriptions add several medicines at once | `scanner.js`, `app.js` → `scan` |
 | Voice | Voice logging ("I took my sugar pill") in English/Hindi | `app.js` → `voice` |
 | Notifications | On the phone: daily OS reminders for every dose (fire even when the app is closed), re-scheduled whenever medicines or meal times change; tapping one opens Home. In the browser: web notifications while the app is open. Missed-dose, refill and caregiver-escalation alerts | `native.js`, `app.js` → `syncReminders`, `tick` |
 | Biometric caregiver lock | Fingerprint / Face ID (native plugin on the phone, WebAuthn in the browser, 4-digit PIN fallback). Needed to remove medicines, edit the profile or change safety rules; optional "Lock app when opened" (also re-locks after 1 min in the background) | `native.js`, `app.js` → `unlock` |
 | Offline | Phone: the whole app, including the OCR engine and English data, is inside the APK. Browser: service worker + local store | `sw.js`, `scripts/vendor-ocr.js` |
-| Caregiver portal | Adherence scorecard, 7-day streak, refill approval, escalation rule, live passbook feed, conflicts, alerts | `portal.html`, `js/portal.js` |
+| Medicine Vault labels | Each medicine shows whether its dose and timing are confirmed, whether official sources were found, and whether it came from a prescription scan or an approved AI schedule | `app.js` → `vault`, `agents/agent-view.js` |
+| Caregiver portal | Adherence scorecard, 7-day streak, refill approval, escalation rule, live passbook feed, conflicts, approved AI schedules, AI helper warnings, alerts | `portal.html`, `js/portal.js` |
 
 ### Evidence score
 
@@ -63,7 +66,9 @@ Inside the native shell, `www/js/native.js` switches to the Capacitor plugins (L
 ## Tests
 
 ```bash
-npm test            # deterministic unit tests (trimmed real responses in tests/fixtures)
+npm test            # unit tests + mocked agent tests (no network, no API key)
+npm run test:agent  # only the agent tests: tool and source selection, grounding, citations,
+                    # approval flow, dose-change refusals, unsupported questions, offline mode
 npm run test:live   # live requests to DailyMed, MedlinePlus, CDSCO / ICMR-NIN / WHO homepages
 ```
 

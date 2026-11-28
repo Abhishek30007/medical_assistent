@@ -8,6 +8,8 @@ import * as native from './native.js';
 import * as scanner from './scanner.js';
 import { retrieveForMedicine, checkInteractionInEvidence, detectConflicts, validateCitation, toCitations } from './agents/retrieval.js';
 import { esc, icon, toast, sheet, closeSheet } from './ui.js';
+import { agentClient, agentContext } from './agents/agent-client.js';
+import { agentAnswerHTML, applyApprovedSchedule, agentWarningsRecord, vaultLabels } from './agents/agent-view.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -19,6 +21,10 @@ let stopCamera = null;
 let scanResult = null;
 let locked = !!(state.profile && state.settings.lockOnOpen && state.settings.biometric);
 let hiddenAt = Date.now();
+let aiHealth = null; // { available, gemini, model, reason } from GET /api/health
+let aiBusy = false;
+const aiSession = uid();
+const evidenceStatus = new Map(); // medicine name -> { status, via } for the Vault labels
 
 const route = () => (location.hash.replace('#', '') || 'home').split('?')[0];
 const go = (r) => { if (location.hash === `#${r}`) render(); else location.hash = r; };
@@ -207,9 +213,39 @@ function vault() {
       <span class="score ${r.band.key}">${r.score === null ? '?' : r.score + '%'}</span>
       <span class="grow"><b>${esc(e.name)} ${esc(e.strength)}${doseUnit(e.medId)}</b>${e.brand ? ` <span class="muted small">(${esc(e.brand)})</span>` : ''}<br>
       <span class="small muted">${e.verified === false ? '<b style="color:var(--warn)">Dose &amp; timing not confirmed - no reminders</b>' : esc(sched)} · ${esc(mealText(e.meal))} · ${e.stock ?? '-'} left</span><br>
-      <span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span></span>
+      <span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span>
+      <span class="vault-labels" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${vaultLabels(e, evidenceStatus.get(lookupName(e))).map((l) => `<span class="pill ${l.cls}">${esc(l.text)}</span>`).join('')}</span></span>
     </button>`;
   }).join('') || '<p class="muted">No medicines yet.</p>'}</div>`;
+}
+
+const lookupName = (e) => getMedicine(e.medId)?.generic.split(' (')[0] || e.name;
+
+// Official evidence for one medicine. In the web app DailyMed blocks browser requests (no CORS),
+// so the backend fetches it when available; the Android app fetches directly.
+async function lookupEvidence(name) {
+  if (!native.isNative()) {
+    if (!aiHealth) aiHealth = await agentClient.health();
+    if (aiHealth.available) {
+      const r = await agentClient.evidence(name);
+      if (r) return { ...r, via: 'server' };
+    }
+  }
+  return { ...(await retrieveForMedicine(name, { fetchImpl: native.httpFetch() })), via: 'device' };
+}
+
+// Fills the Vault's "official sources" label for each medicine, one lookup at a time.
+async function refreshEvidenceStatus() {
+  const names = [...new Set(state.meds.map(lookupName))].filter((n) => !evidenceStatus.has(n));
+  if (!names.length) return;
+  names.forEach((n) => evidenceStatus.set(n, { status: 'loading' }));
+  if (route() === 'vault' && !document.querySelector('.sheet')) render();
+  for (const n of names) {
+    let r;
+    try { r = await lookupEvidence(n); } catch { r = { status: 'unavailable' }; }
+    evidenceStatus.set(n, { status: r.status, via: r.via });
+    if (route() === 'vault' && !document.querySelector('.sheet')) render();
+  }
 }
 
 function medDetail(id) {
@@ -233,11 +269,12 @@ function medDetail(id) {
     ${r.sources.map((s) => `<div class="small"><a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`).join('') || '<p class="small muted">No reference available.</p>'}
     <div class="btn-row" style="margin-top:18px"><button class="btn quiet" data-action="stock" data-id="${id}">Update stock</button><button class="btn danger" data-action="delete-med" data-id="${id}">Remove</button></div>
     <p class="disclaimer">Never stop or change a medicine without asking your doctor.</p>`);
-  const name = med ? med.generic.split(' (')[0] : e.name;
-  retrieveForMedicine(name, { fetchImpl: native.httpFetch() }).then((res) => {
+  const name = lookupName(e);
+  lookupEvidence(name).then((res) => {
+    evidenceStatus.set(name, { status: res.status, via: res.via });
     const box = document.getElementById('live-evidence');
-    if (box) box.innerHTML = evidenceHTML(res, 4);
-  });
+    if (box) box.innerHTML = evidenceHTML(res, 4) + (res.via === 'server' ? '<div class="small muted" style="margin-top:4px">Retrieved through the MedPay server.</div>' : '');
+  }).catch(() => { const box = document.getElementById('live-evidence'); if (box) box.textContent = 'Official sources could not be reached.'; });
 }
 
 // Renders retrieved evidence: source, document title, real URL, passage, timestamp, verification flag.
@@ -245,7 +282,7 @@ function medDetail(id) {
 function evidenceHTML(res, max = 4) {
   if (!res) return '';
   const attempts = (res.attempts || []).map((a) => `${a.source}: ${a.outcome}${a.httpStatus ? ` (HTTP ${a.httpStatus})` : ''}`).join(' · ');
-  const dmBlocked = !native.isNative() && (res.attempts || []).some((a) => a.source === 'dailymed' && a.outcome === 'unavailable') && navigator.onLine;
+  const dmBlocked = !native.isNative() && res.via !== 'server' && (res.attempts || []).some((a) => a.source === 'dailymed' && a.outcome === 'unavailable') && navigator.onLine;
   const blockedNote = dmBlocked ? '<div class="small muted" style="margin-top:4px">DailyMed does not allow requests from web browsers (no CORS permission), so the web version cannot show official label sections. The Android app retrieves them.</div>' : '';
   const shown = toCitations(res.evidence).filter((c) => validateCitation(c, res.evidence).valid);
   const pick = [...shown.filter((c) => c.source === 'medlineplus').slice(0, 1), ...shown.filter((c) => c.source === 'dailymed' && /interaction|warning|contraindication|dosage/i.test(c.section))].slice(0, max);
@@ -510,15 +547,59 @@ function helper() {
   return `
   ${header('AI Helper')}
   <p class="muted small">Give a goal in your own words. The helper uses app tools (match, check, schedule, diet) and always asks before acting.</p>
+  <div class="small" style="margin-top:6px">${aiStatusHTML()}</div>
   <div class="chips" style="margin:10px 0">${prompts.map((p) => `<button class="chip" data-action="ai-prompt" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}</div>` : aiBubble(m, i))).join('')}</div>
-  <div class="row" style="margin-top:14px"><input id="ai-text" placeholder="Ask MedPay..." /><button class="btn sm" data-action="ai-send">Send</button><button class="icon-btn" data-action="ai-mic" aria-label="Speak">${icon('mic')}</button></div>`;
+  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}</div>` : m.agent ? agentAnswerHTML(m, i) : aiBubble(m, i))).join('')}</div>
+  <div class="row" style="margin-top:14px"><input id="ai-text" placeholder="Ask MedPay..." ${aiBusy ? 'disabled' : ''} /><button class="btn sm" data-action="ai-send" ${aiBusy ? 'disabled' : ''}>Send</button><button class="icon-btn" data-action="ai-mic" aria-label="Speak">${icon('mic')}</button></div>`;
 }
 
-function askHelper(text) {
-  if (!text) return;
+function aiStatusHTML() {
+  if (!aiHealth) return '<span class="pill grey">Checking for the AI helper...</span>';
+  if (aiHealth.gemini) return `<span class="pill good">AI helper on</span> <span class="muted">Answers are checked against official sources (DailyMed, MedlinePlus, CDSCO, ICMR-NIN, WHO).</span>`;
+  return `<span class="pill grey">Offline helper</span> <span class="muted">${aiHealth.available ? 'The AI helper is not set up on the server.' : 'The AI helper is not reachable.'} Using MedPay's built-in rules.</span>`;
+}
+
+const scrollChat = () => setTimeout(() => document.getElementById('ai-chat')?.lastElementChild?.scrollIntoView({ behavior: 'smooth' }), 50);
+
+// Recent turns for the agent's context: the user's words and the helper's short replies.
+const chatHistory = () => chat.filter((m) => !m.pending).slice(-8).map((m) => (m.me ? { role: 'user', text: m.text } : { role: 'model', text: m.agent ? m.res?.answer?.summary || '' : m.reply || '' }));
+
+async function askHelper(text) {
+  if (!text || aiBusy) return;
+  // Logging a dose is an app action, not a question: always handled on the device.
+  const local = interpret(text, state);
+  if (local.action?.type !== 'log') {
+    if (!aiHealth) aiHealth = await agentClient.health();
+    if (aiHealth.gemini) {
+      const history = chatHistory();
+      chat.push({ me: true, text });
+      const entry = { agent: true, pending: true, question: text };
+      chat.push(entry);
+      aiBusy = true;
+      render(); scrollChat();
+      const res = await agentClient.ask({ message: text, history, ...agentContext(state), sessionId: aiSession });
+      aiBusy = false;
+      if (res.status === 'ok') {
+        Object.assign(entry, { pending: false, res });
+        const warnings = agentWarningsRecord(res, text);
+        if (warnings.length) update((s) => { s.agent.warnings = [...warnings, ...s.agent.warnings].slice(0, 30); });
+        if (route() === 'helper') { render(); scrollChat(); }
+        return;
+      }
+      // AI unavailable: answer with the offline helper instead, and say so.
+      chat.splice(chat.indexOf(entry), 1);
+      chat.pop();
+      if (res.code === 'not_configured' || res.code === 'offline') aiHealth = await agentClient.health({ force: true });
+      return askOffline(text, `The AI helper could not answer (${res.message || 'unavailable'}). This answer is from MedPay's built-in rules.`);
+    }
+  }
+  askOffline(text);
+}
+
+function askOffline(text, note) {
   chat.push({ me: true, text });
   const res = interpret(text, state);
+  if (note) res.why = res.why ? `${note} ${res.why}` : note;
   if (res.action?.type === 'log') {
     const entry = state.meds.find((m) => m.id === res.action.entryId);
     const dose = todayStatus(state).find((d) => d.entryId === entry.id && !['taken', 'skipped'].includes(d.status)) || todayStatus(state).find((d) => d.entryId === entry.id);
@@ -826,6 +907,46 @@ const actions = {
     render();
   },
   'ai-decline': (el) => { chat[+el.dataset.i].done = 'Okay - nothing was changed.'; render(); },
+  // The only place an agent schedule is approved: the user's own button press.
+  'agent-approve': async (el) => {
+    const entry = chat[+el.dataset.i];
+    const p = entry?.res?.proposal;
+    if (!p || entry.proposalState && entry.proposalState !== 'pending') return;
+    el.disabled = true;
+    const r = await agentClient.approve(p.id, { confirmedByUser: true });
+    if (r.status === 'approved') {
+      const { meds, changed } = applyApprovedSchedule(state.meds, r.reminders, { proposalId: p.id, at: r.approved_at, uid, findMedicine });
+      update((s) => {
+        s.meds = meds;
+        s.agent.approved = [{ proposalId: p.id, at: r.approved_at || new Date().toISOString(), schedule: r.reminders, excluded: p.excluded || [] }, ...s.agent.approved].slice(0, 10);
+      });
+      syncReminders();
+      const ok = await native.askNotificationPermission();
+      entry.proposalState = 'approved';
+      entry.done = `✓ Reminders set for ${changed.join(', ')}.${ok ? '' : ' Allow notifications in Profile to get alerts.'}`;
+    } else if (r.status === 'not_found') {
+      entry.proposalState = 'expired'; entry.done = 'This proposal has expired. Ask the helper for a new schedule.';
+    } else if (r.status === 'nothing_to_schedule') {
+      entry.proposalState = 'expired'; entry.done = r.message;
+    } else {
+      toast(r.message || 'Could not approve right now - try again');
+    }
+    render();
+  },
+  'agent-reject': async (el) => {
+    const entry = chat[+el.dataset.i];
+    const p = entry?.res?.proposal;
+    if (!p) return;
+    await agentClient.reject(p.id); // best effort: nothing changes on the device either way
+    entry.proposalState = 'rejected'; entry.done = 'Okay - no reminders were changed.';
+    render();
+  },
+  'agent-cite': (el) => {
+    const entry = chat[+el.dataset.i];
+    if (entry) entry.open = true;
+    render();
+    setTimeout(() => document.getElementById(`ev-${el.dataset.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  },
   notif: async () => {
     const ok = await native.askNotificationPermission();
     if (ok) { await native.notify('MedPay reminders are on', 'You will be reminded at each dose time.'); toast('Notifications enabled'); }
@@ -914,7 +1035,9 @@ const after = {
   },
   helper: () => {
     document.getElementById('ai-text')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['ai-send'](); });
+    if (!aiHealth) agentClient.health().then((h) => { aiHealth = h; if (route() === 'helper') render(); });
   },
+  vault: () => refreshEvidenceStatus(),
   voice: () => {
     document.getElementById('v-text')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['v-send'](); });
   },

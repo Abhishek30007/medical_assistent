@@ -23,6 +23,36 @@ function weekStats() {
   return { days, pct };
 }
 
+const when = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '#');
+
+// Schedules the patient approved in the AI Helper (newest first).
+function approvedHTML() {
+  const list = state.agent?.approved || [];
+  if (!list.length) return '<p class="muted small">No AI-proposed schedule has been approved yet. The AI helper can only propose; the patient approves each schedule in the app.</p>';
+  return list.slice(0, 3).map((a, i) => `<div style="${i ? 'border-top:1px solid var(--line);padding-top:10px;margin-top:10px' : ''}">
+    <span class="pill good">Approved by patient</span> <span class="small muted">${when(a.at)}</span>
+    <table style="margin-top:6px"><thead><tr><th>Time</th><th>Medicine</th><th>Food</th></tr></thead><tbody>
+    ${(a.schedule || []).map((d) => `<tr><td>${fmt12(d.time)}</td><td>${esc(d.name)} ${esc(d.strength || '')}</td><td class="small">${esc(d.food || 'not stated')}</td></tr>`).join('')}
+    </tbody></table>
+    ${(a.excluded || []).length ? `<p class="small muted" style="margin:6px 0 0">Not scheduled: ${a.excluded.map((x) => `${esc(x.name)} (${esc((x.missing || []).join(', ') || 'not included')})`).join('; ')}</p>` : ''}
+  </div>`).join('');
+}
+
+// Warnings the AI helper showed the patient, marked verified (found in a retrieved official
+// passage) or unverified.
+function warningsHTML() {
+  const list = state.agent?.warnings || [];
+  if (!list.length) return '<p class="muted small">No warnings from the AI helper yet.</p>';
+  const cls = { urgent: 'bad', caution: 'warn', info: 'info' };
+  return list.slice(0, 8).map((w) => `<div style="padding:8px 0;border-top:1px solid var(--line)">
+    <span class="pill ${cls[w.level] || 'warn'}">${esc(w.level || 'caution')}</span> ${w.status === 'verified' ? '<span class="pill good">Verified in official source</span>' : '<span class="pill grey">Not verified</span>'}
+    <span class="small muted">${when(w.at)}</span><br>${esc(w.text)}
+    ${w.question ? `<div class="small muted">Asked: "${esc(w.question)}"</div>` : ''}
+    ${(w.sources || []).map((s) => `<div class="small"><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.source || '')}: ${esc(String(s.title || '').slice(0, 80))}</a></div>`).join('')}
+  </div>`).join('');
+}
+
 function render() {
   document.documentElement.dataset.theme = state.settings.theme;
   const p = state.profile;
@@ -78,6 +108,16 @@ function render() {
   <section class="card">
     <h2 style="margin-top:0">Safety check (Validation Agent)</h2>
     ${v.conflicts.length ? v.conflicts.map((c) => `<div style="margin-bottom:10px"><span class="pill ${c.band.key}">${c.score}% · ${esc(c.band.label)}</span><br><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.why)}</span></div>`).join('') : '<span class="pill good">No conflicts found</span><p class="small muted">No conflicts listed in MedPay’s built-in table. This is not proof of safety.</p>'}
+  </section>
+
+  <section class="card" id="ai-schedules">
+    <h2 style="margin-top:0">Approved schedules (AI helper)</h2>
+    ${approvedHTML()}
+  </section>
+
+  <section class="card" id="ai-warnings">
+    <h2 style="margin-top:0">AI helper warnings</h2>
+    ${warningsHTML()}
   </section>
 
   <section class="card" id="reports">

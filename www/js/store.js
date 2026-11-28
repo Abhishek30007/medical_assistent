@@ -15,12 +15,18 @@ const blank = () => ({
   reports: [],
   settings: { escalation: true, escalateAfter: 45, biometric: null, theme: 'light', mode: 'senior' },
   lastValidation: null,
+  // From the Gemini agent: schedules the user approved, and warnings shown to them (for the caregiver portal).
+  agent: { approved: [], warnings: [] },
 });
 
 export let state = load();
 
 function load() {
-  try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return blank(); }
+  try {
+    const s = { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) };
+    s.agent = { approved: [], warnings: [], ...(s.agent || {}) };
+    return s;
+  } catch { return blank(); }
 }
 
 export function save() {

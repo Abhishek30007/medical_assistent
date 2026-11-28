@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "vendor:ocr": "node scripts/vendor-ocr.js",
-    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test": "node --test \"tests/unit/*.test.mjs\" \"tests/agent/*.test.mjs\"",
     "test:live": "node --env-file-if-exists=.env --test \"tests/integration/*.test.mjs\"",
     "fixtures": "node scripts/make-fixtures.cjs",
     "cap:add:android": "npx cap add android",
