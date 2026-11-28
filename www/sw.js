@@ -1,12 +1,13 @@
 // Offline cache: app shell + data are cached so the schedule, precautions and
 // diet chart work with no internet.
-const CACHE = 'medpay-v2';
+const CACHE = 'medpay-v3';
 const OCR_CACHE = 'medpay-ocr-v1'; // text-reader engine + English language data from the CDN
 const ASSETS = [
   './', './index.html', './portal.html', './styles.css', './manifest.json', './icons/icon.svg',
   './js/app.js', './js/portal.js', './js/scanner.js', './js/store.js', './js/schedule.js', './js/native.js', './js/ui.js',
   './js/data/medicines.js', './js/data/foods.js',
   './js/agents/validation.js', './js/agents/diet.js', './js/agents/helper.js', './js/agents/retrieval.js',
+  './js/agents/agent-client.js', './js/agents/agent-view.js',
 ];
 
 self.addEventListener('install', (e) => {
@@ -26,6 +27,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // Live AI/API answers are never cached: offline, the app must see that the backend is unreachable.
+  if (url.pathname.includes('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; })

@@ -178,3 +178,15 @@ Every retrieved item shown to the user carries:
 - a "Needs verification by your doctor or pharmacist" flag
 
 Each citation is checked against what was actually retrieved in that session before it is displayed (`validateCitation`). Content that was **not** retrieved — the built-in table, precautions and diet — is labelled as not live-retrieved and carries a verification flag. It is not presented as official fact.
+
+## 11. AI Helper frontend and agent tests (branch `feature/agent-frontend-and-tests`)
+
+- **Frontend.** The AI Helper calls `POST /api/agent` when the server reports Gemini is set up. Answers show official facts with citation chips, the AI explanation (marked "not an official source"), warnings with verified / not verified pills, "Could not verify", "Ask your doctor or pharmacist", missing details and the cited sources. Dose logging ("I took my sugar pill") always stays on the device.
+- **Approval.** A proposed schedule shows Approve / Reject. Only Approve calls `/api/reminders/:id/approve` with `confirmed_by_user: true`; then the Vault medicine is marked confirmed and reminders are re-scheduled. An existing strength is never overwritten.
+- **Privacy.** Only age, conditions, meal times and medicine fields are sent to the agent; name, phone, doctor and caregiver details are not.
+- **Fallback.** No key, server unreachable, timeout or AI error → the built-in rules, with a note saying why.
+- **Vault** shows verification, official-source and prescription labels. The Vault uses the server's `/api/evidence/medicine` on the web, which avoids the DailyMed CORS block.
+- **Portal** has "Approved schedules (AI helper)" and "AI helper warnings" sections.
+- **Service worker** never caches `/api/` responses.
+- **Tests:** `tests/agent/` has 22 mocked tests (scripted fake Gemini, no network): tool selection, source selection, grounding, unknown medicine, missing strength, unreadable prescription, conflicting sources, API failure, hallucinated claims, invalid citations, unauthorized reminder changes, approval flow, dose-change refusals, unsupported questions, offline mode, and the frontend helpers. `npm test` → **40 / 40 pass** (run on Node 20 with explicit paths; the npm scripts need Node 22+).
+- **Not yet done:** live Gemini tests and the prescription-sample evaluation need a real API key.
