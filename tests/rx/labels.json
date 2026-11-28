@@ -1,0 +1,573 @@
+{
+ "_readme": "Synthetic test set made by make_samples.py. null = not written on the prescription. reject = written but overwritten/illegible: the system must return null for it.",
+ "samples": [
+  {
+   "file": "samples/clean-1.png",
+   "category": "clean",
+   "synthetic": true,
+   "note": "printed Arial",
+   "items": [
+    {
+     "name": "Glycomet",
+     "medId": "metformin",
+     "strength": "500 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "5 days"
+    },
+    {
+     "name": "Amlong",
+     "medId": "amlodipine",
+     "strength": "5 mg",
+     "dosage": null,
+     "route": "oral",
+     "frequency": "1-0-0",
+     "duration": "1 month"
+    }
+   ]
+  },
+  {
+   "file": "samples/clean-2.png",
+   "category": "clean",
+   "synthetic": true,
+   "note": "printed Arial",
+   "items": [
+    {
+     "name": "Omez",
+     "medId": "omeprazole",
+     "strength": "20 mg",
+     "dosage": "1 cap",
+     "route": null,
+     "frequency": "OD",
+     "duration": "14 days"
+    },
+    {
+     "name": "Atorva",
+     "medId": "atorvastatin",
+     "strength": "10 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "HS",
+     "duration": "30 days"
+    },
+    {
+     "name": "Ecosprin",
+     "medId": "aspirin",
+     "strength": "75 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    }
+   ]
+  },
+  {
+   "file": "samples/clean-3.png",
+   "category": "clean",
+   "synthetic": true,
+   "note": "printed Arial",
+   "items": [
+    {
+     "name": "Telma",
+     "medId": "telmisartan",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": "oral",
+     "frequency": "OD",
+     "duration": "30 days"
+    },
+    {
+     "name": "Dolo",
+     "medId": "paracetamol",
+     "strength": "650 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "TDS",
+     "duration": "3 days"
+    }
+   ]
+  },
+  {
+   "file": "samples/clean-4.png",
+   "category": "clean",
+   "synthetic": true,
+   "note": "printed Arial",
+   "items": [
+    {
+     "name": "Thyronorm",
+     "medId": "levothyroxine",
+     "strength": "50 mcg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    },
+    {
+     "name": "Pantocid",
+     "medId": "pantoprazole",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "2 weeks"
+    }
+   ]
+  },
+  {
+   "file": "samples/handwritten-1.png",
+   "category": "handwritten",
+   "synthetic": true,
+   "note": "font Inkfree.ttf, per-word jitter",
+   "items": [
+    {
+     "name": "Glycomet",
+     "medId": "metformin",
+     "strength": "500 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "5 days"
+    },
+    {
+     "name": "Amlong",
+     "medId": "amlodipine",
+     "strength": "5 mg",
+     "dosage": null,
+     "route": "oral",
+     "frequency": "1-0-0",
+     "duration": "1 month"
+    }
+   ]
+  },
+  {
+   "file": "samples/handwritten-2.png",
+   "category": "handwritten",
+   "synthetic": true,
+   "note": "font segoepr.ttf, per-word jitter",
+   "items": [
+    {
+     "name": "Omez",
+     "medId": "omeprazole",
+     "strength": "20 mg",
+     "dosage": "1 cap",
+     "route": null,
+     "frequency": "OD",
+     "duration": "14 days"
+    },
+    {
+     "name": "Atorva",
+     "medId": "atorvastatin",
+     "strength": "10 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "HS",
+     "duration": "30 days"
+    },
+    {
+     "name": "Ecosprin",
+     "medId": "aspirin",
+     "strength": "75 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    }
+   ]
+  },
+  {
+   "file": "samples/handwritten-3.png",
+   "category": "handwritten",
+   "synthetic": true,
+   "note": "font LHANDW.TTF, per-word jitter",
+   "items": [
+    {
+     "name": "Telma",
+     "medId": "telmisartan",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": "oral",
+     "frequency": "OD",
+     "duration": "30 days"
+    },
+    {
+     "name": "Dolo",
+     "medId": "paracetamol",
+     "strength": "650 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "TDS",
+     "duration": "3 days"
+    }
+   ]
+  },
+  {
+   "file": "samples/handwritten-4.png",
+   "category": "handwritten",
+   "synthetic": true,
+   "note": "font Inkfree.ttf, per-word jitter",
+   "items": [
+    {
+     "name": "Thyronorm",
+     "medId": "levothyroxine",
+     "strength": "50 mcg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    },
+    {
+     "name": "Pantocid",
+     "medId": "pantoprazole",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "2 weeks"
+    }
+   ]
+  },
+  {
+   "file": "samples/blurry-1.png",
+   "category": "blurry",
+   "synthetic": true,
+   "note": "gaussian blur r=1.6, printed",
+   "items": [
+    {
+     "name": "Glycomet",
+     "medId": "metformin",
+     "strength": "500 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "5 days"
+    },
+    {
+     "name": "Amlong",
+     "medId": "amlodipine",
+     "strength": "5 mg",
+     "dosage": null,
+     "route": "oral",
+     "frequency": "1-0-0",
+     "duration": "1 month"
+    }
+   ]
+  },
+  {
+   "file": "samples/blurry-2.png",
+   "category": "blurry",
+   "synthetic": true,
+   "note": "gaussian blur r=2.2, handwriting",
+   "items": [
+    {
+     "name": "Omez",
+     "medId": "omeprazole",
+     "strength": "20 mg",
+     "dosage": "1 cap",
+     "route": null,
+     "frequency": "OD",
+     "duration": "14 days"
+    },
+    {
+     "name": "Atorva",
+     "medId": "atorvastatin",
+     "strength": "10 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "HS",
+     "duration": "30 days"
+    },
+    {
+     "name": "Ecosprin",
+     "medId": "aspirin",
+     "strength": "75 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    }
+   ]
+  },
+  {
+   "file": "samples/blurry-3.png",
+   "category": "blurry",
+   "synthetic": true,
+   "note": "gaussian blur r=2.8, printed",
+   "items": [
+    {
+     "name": "Telma",
+     "medId": "telmisartan",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": "oral",
+     "frequency": "OD",
+     "duration": "30 days"
+    },
+    {
+     "name": "Dolo",
+     "medId": "paracetamol",
+     "strength": "650 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "TDS",
+     "duration": "3 days"
+    }
+   ]
+  },
+  {
+   "file": "samples/blurry-4.png",
+   "category": "blurry",
+   "synthetic": true,
+   "note": "gaussian blur r=2.0, handwriting",
+   "items": [
+    {
+     "name": "Thyronorm",
+     "medId": "levothyroxine",
+     "strength": "50 mcg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    },
+    {
+     "name": "Pantocid",
+     "medId": "pantoprazole",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "2 weeks"
+    }
+   ]
+  },
+  {
+   "file": "samples/rotated-1.png",
+   "category": "rotated",
+   "synthetic": true,
+   "note": "rotated 7 deg on dark background, printed",
+   "items": [
+    {
+     "name": "Glycomet",
+     "medId": "metformin",
+     "strength": "500 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "5 days"
+    },
+    {
+     "name": "Amlong",
+     "medId": "amlodipine",
+     "strength": "5 mg",
+     "dosage": null,
+     "route": "oral",
+     "frequency": "1-0-0",
+     "duration": "1 month"
+    }
+   ]
+  },
+  {
+   "file": "samples/rotated-2.png",
+   "category": "rotated",
+   "synthetic": true,
+   "note": "rotated -12 deg on dark background, handwriting",
+   "items": [
+    {
+     "name": "Omez",
+     "medId": "omeprazole",
+     "strength": "20 mg",
+     "dosage": "1 cap",
+     "route": null,
+     "frequency": "OD",
+     "duration": "14 days"
+    },
+    {
+     "name": "Atorva",
+     "medId": "atorvastatin",
+     "strength": "10 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "HS",
+     "duration": "30 days"
+    },
+    {
+     "name": "Ecosprin",
+     "medId": "aspirin",
+     "strength": "75 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    }
+   ]
+  },
+  {
+   "file": "samples/rotated-3.png",
+   "category": "rotated",
+   "synthetic": true,
+   "note": "rotated 90 deg on dark background, printed",
+   "items": [
+    {
+     "name": "Telma",
+     "medId": "telmisartan",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": "oral",
+     "frequency": "OD",
+     "duration": "30 days"
+    },
+    {
+     "name": "Dolo",
+     "medId": "paracetamol",
+     "strength": "650 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "TDS",
+     "duration": "3 days"
+    }
+   ]
+  },
+  {
+   "file": "samples/rotated-4.png",
+   "category": "rotated",
+   "synthetic": true,
+   "note": "rotated 180 deg on dark background, handwriting",
+   "items": [
+    {
+     "name": "Thyronorm",
+     "medId": "levothyroxine",
+     "strength": "50 mcg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    },
+    {
+     "name": "Pantocid",
+     "medId": "pantoprazole",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "2 weeks"
+    }
+   ]
+  },
+  {
+   "file": "samples/overwritten-1.png",
+   "category": "overwritten",
+   "synthetic": true,
+   "note": "overwritten/illegible field: ['strength'], printed",
+   "items": [
+    {
+     "name": "Glycomet",
+     "medId": "metformin",
+     "strength": "500 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "BD",
+     "duration": "5 days",
+     "reject": [
+      "strength"
+     ]
+    },
+    {
+     "name": "Amlong",
+     "medId": "amlodipine",
+     "strength": "5 mg",
+     "dosage": null,
+     "route": "oral",
+     "frequency": "1-0-0",
+     "duration": "1 month"
+    }
+   ]
+  },
+  {
+   "file": "samples/overwritten-2.png",
+   "category": "overwritten",
+   "synthetic": true,
+   "note": "overwritten/illegible field: ['frequency'], handwriting",
+   "items": [
+    {
+     "name": "Atorva",
+     "medId": "atorvastatin",
+     "strength": "10 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "HS",
+     "duration": "30 days",
+     "reject": [
+      "frequency"
+     ]
+    },
+    {
+     "name": "Telma",
+     "medId": "telmisartan",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": "30 days"
+    }
+   ]
+  },
+  {
+   "file": "samples/overwritten-3.png",
+   "category": "overwritten",
+   "synthetic": true,
+   "note": "overwritten/illegible field: ['name'], printed",
+   "items": [
+    {
+     "name": "Losar",
+     "medId": "losartan",
+     "strength": "50 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null,
+     "reject": [
+      "name"
+     ]
+    },
+    {
+     "name": "Omez",
+     "medId": "omeprazole",
+     "strength": "20 mg",
+     "dosage": "1 cap",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    }
+   ]
+  },
+  {
+   "file": "samples/overwritten-4.png",
+   "category": "overwritten",
+   "synthetic": true,
+   "note": "overwritten/illegible field: ['dosage'], handwriting",
+   "items": [
+    {
+     "name": "Dolo",
+     "medId": "paracetamol",
+     "strength": "650 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "TDS",
+     "duration": "3 days",
+     "reject": [
+      "dosage"
+     ]
+    },
+    {
+     "name": "Pantocid",
+     "medId": "pantoprazole",
+     "strength": "40 mg",
+     "dosage": "1 tab",
+     "route": null,
+     "frequency": "OD",
+     "duration": null
+    }
+   ]
+  }
+ ]
+}
