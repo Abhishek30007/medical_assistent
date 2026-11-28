@@ -1,21 +1,15 @@
-// Zero-dependency static server for local development: `npm start`
-// Serves ./www on http://localhost:5173 (localhost counts as a secure context,
-// so camera, mic, notifications, service worker and WebAuthn all work).
-const http = require('http');
-const fs = require('fs');
+// MedPay entry point: `npm start` (loads .env, then serves the app and the /api backend).
+// Serves ./www on http://localhost:5173 (localhost counts as a secure context, so camera,
+// mic, notifications, service worker and WebAuthn all work). See server/index.mjs.
+const { pathToFileURL } = require('url');
 const path = require('path');
 
-const ROOT = path.join(__dirname, 'www');
-const PORT = process.env.PORT || 5173;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.gz': 'application/gzip' };
+const load = (f) => import(pathToFileURL(path.join(__dirname, 'server', f)).href);
 
-http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
-  let file = path.normalize(path.join(ROOT, url === '/' ? 'index.html' : url));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(data);
+Promise.all([load('index.mjs'), load('config.mjs')]).then(([{ createApp }, { loadConfig }]) => {
+  const config = loadConfig();
+  createApp({ config }).listen(config.port, () => {
+    console.log(`MedPay running at http://localhost:${config.port}  (caregiver portal: /portal.html)`);
+    console.log(config.gemini.enabled ? `Gemini agent: ON (model ${config.gemini.model})` : 'Gemini agent: OFF - set GEMINI_API_KEY in .env to enable');
   });
-}).listen(PORT, () => console.log(`MedPay running at http://localhost:${PORT}  (caregiver portal: /portal.html)`));
+}).catch((e) => { console.error('Failed to start MedPay server:', e.message); process.exit(1); });

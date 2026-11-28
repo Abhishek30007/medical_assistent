@@ -4,20 +4,24 @@
   "private": true,
   "description": "MedPay - medicine companion for the elderly. Hybrid app: Capacitor native shell + web screens.",
   "scripts": {
-    "start": "node server.js",
+    "start": "node --env-file-if-exists=.env server.js",
     "vendor:ocr": "node scripts/vendor-ocr.js",
     "test": "node --test \"tests/unit/*.test.mjs\"",
-    "test:live": "node --test \"tests/integration/*.test.mjs\"",
+    "test:live": "node --env-file-if-exists=.env --test \"tests/integration/*.test.mjs\"",
     "fixtures": "node scripts/make-fixtures.cjs",
     "cap:add:android": "npx cap add android",
     "cap:sync": "npx cap sync",
-    "cap:open:android": "npx cap open android"
+    "cap:open:android": "npx cap open android",
+    "test:agent": "node --test \"tests/agent/*.test.mjs\"",
+    "test:live:gemini": "node --env-file-if-exists=.env --test \"tests/integration/gemini.live.test.mjs\""
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
     "@capacitor/core": "^6.1.0",
     "@capacitor/local-notifications": "^6.1.0",
-    "@capgo/capacitor-native-biometric": "^6.0.0"
+    "@capgo/capacitor-native-biometric": "^6.0.0",
+    "@google/genai": "^3.6.1",
+    "pdfjs-dist": "^4.10.38"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.0",
