@@ -1,11 +1,15 @@
-# Builds the MedPay Android app (APK) in the cloud on every push to main.
-# Download it from: GitHub repo -> Actions -> latest "Build Android APK" run -> Artifacts -> MedPay-apk
+# Builds the MedPay Android app (APK) in the cloud on every push to main and publishes it
+# as a GitHub Release, so anyone can download it without signing in:
+#   https://github.com/Abhishek30007/medical_assistent/releases/latest/download/MedPay.apk
 name: Build Android APK
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write   # needed to create the release
 
 jobs:
   build:
@@ -48,9 +52,23 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MedPay.apk
+
+      - name: Upload APK (build artifact, signed-in download)
         uses: actions/upload-artifact@v4
         with:
           name: MedPay-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: MedPay.apk
           retention-days: 30
+
+      - name: Publish APK as a release (public download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: MedPay build ${{ github.run_number }}
+          make_latest: true
+          files: MedPay.apk
+          body: |
+            MedPay Android app (debug build) from commit ${{ github.sha }}.
+            Download **MedPay.apk** below, open it on an Android phone and allow "Install unknown apps" once.
