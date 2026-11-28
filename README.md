@@ -1,0 +1,68 @@
+# MedPay — Medicine Companion for the Elderly
+
+A hybrid mobile app (Capacitor native shell + web screens) that turns an elderly person's medicines into a safe daily schedule, checks them against official drug data, builds a matching diet chart, and keeps a caregiver in the loop.
+
+> MedPay helps people remember and understand their medicines. It never tells anyone to start, stop or change a medicine — conflicts are routed to a doctor or pharmacist.
+
+## Run it
+
+```bash
+npm start            # serves ./www at http://localhost:5173
+```
+
+- Phone app: http://localhost:5173 → tap **Try the demo (Ramesh, 72)**, or sign up (demo OTP `4829`).
+- Caregiver portal: http://localhost:5173/portal.html (same device/browser — it reads the same offline store and updates live).
+
+No build step and no dependencies are needed for the web app.
+
+### Native shell (Android)
+
+```bash
+npm install
+npx cap add android
+npx cap sync
+npx cap open android   # build & run from Android Studio
+```
+
+Inside the native shell, `www/js/native.js` switches to the Capacitor plugins (Local Notifications, Native Biometric); in the browser it uses web APIs.
+
+## Features
+
+| Area | What it does | Where |
+| --- | --- | --- |
+| Onboarding | Phone + OTP, Senior / Caregiver mode, quick health profile, meal times, caregiver contact | `app.js` → `login`, `mode`, `setup` |
+| Reminders | Meal-anchored dose times, Due Now card, snooze, missed-dose alerts, caregiver escalation for critical doses, refill radar | `schedule.js`, `app.js` → `tick` |
+| **Validation Agent** | 7 tools: match medicine, indication, dose range, drug–drug, drug–condition, duplicates, doctor-vs-patient timing. Gives each medicine a 0–100% evidence score with source links | `agents/validation.js` |
+| **Diet Chart Agent** | Daily nutrient targets (ICMR-NIN based), tap a nutrient → 3–4 Indian food options, flags food–drug clashes (grapefruit, potassium, vitamin K), meal plan | `agents/diet.js`, `data/foods.js` |
+| AI Helper | Goal in plain words → uses app tools → shows **why** → user approves | `agents/helper.js` |
+| Precautions | How to take, avoid, watch for, if missed — per medicine, with official source links | `data/medicines.js` |
+| Scanner / Voice | Camera viewfinder + match sheet; voice logging ("I took my sugar pill") in English/Hindi | `app.js` → `scan`, `voice` |
+| Native | Notifications, biometric caregiver lock (WebAuthn / native), offline (service worker + local store), dark mode, large text | `native.js`, `sw.js` |
+| Caregiver portal | Adherence scorecard, 7-day streak, refill approval, escalation rule, live passbook feed, conflicts, alerts | `portal.html`, `js/portal.js` |
+
+### Evidence score
+
+`100 − worst finding − 5 × each extra finding` (floor 10).
+
+- **85–100%** Supported
+- **50–84%** Check with pharmacist
+- **< 50%** Ask your doctor before the next dose
+- **?** Not in the official reference table — cannot be checked
+
+## Data sources
+
+The local reference table (`www/js/data/medicines.js`, ~21 common elderly medicines, 25 interactions) is summarised from official labels. Every result links to:
+
+- [DailyMed](https://dailymed.nlm.nih.gov) (US National Library of Medicine) — official drug labels
+- [MedlinePlus](https://medlineplus.gov) (US NIH) — patient drug information
+- [CDSCO](https://cdsco.gov.in) — Indian drug regulator
+- [ICMR-NIN](https://www.nin.res.in) — dietary guidelines and Indian food composition tables
+- WHO — salt/sodium guidance
+
+## Known limits (hackathon build)
+
+- **Pill scanner match is simulated** — the camera works, but recognition picks from the user's list; the user can correct it. Plug in an OCR/vision model at `actions.capture` in `app.js`.
+- **OTP is not sent by SMS** (fixed demo code).
+- **Sync is local**: the portal shares the browser's storage. Replace `save()` in `store.js` with an API call for real sync.
+- Agents are deterministic rule engines over the local table (they work offline). An LLM can be added behind `interpret()` in `helper.js` for free-form language.
+- Medical data must be reviewed by a pharmacist before real use.

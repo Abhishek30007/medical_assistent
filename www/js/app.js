@@ -1,0 +1,789 @@
+import { state, update, save, subscribe, loadDemo, reset, uid } from './store.js';
+import { MEDICINES, CONDITIONS, getMedicine, findMedicine, sourcesFor } from './data/medicines.js';
+import { runValidation, mealText } from './agents/validation.js';
+import { runDiet } from './agents/diet.js';
+import { interpret } from './agents/helper.js';
+import { buildSchedule, todayStatus, fmt12, today, defaultSlots, slotLabel } from './schedule.js';
+import * as native from './native.js';
+import { esc, icon, toast, sheet, closeSheet } from './ui.js';
+
+const app = document.getElementById('app');
+const nav = document.getElementById('nav');
+const ONBOARD = ['login', 'mode', 'setup'];
+let draft = { mode: 'senior', conditions: [], language: 'en', diet: 'veg' };
+let otpSent = false;
+let chat = [];
+let stopCamera = null;
+let scanResult = null;
+
+const route = () => (location.hash.replace('#', '') || 'home').split('?')[0];
+const go = (r) => { if (location.hash === `#${r}`) render(); else location.hash = r; };
+const lang = () => (state.profile?.language === 'hi' ? 'hi-IN' : 'en-IN');
+const validation = () => runValidation(state.profile, state.meds);
+const doseUnit = (medId) => (getMedicine(medId)?.doseUnit === 'mcg' ? 'mcg' : 'mg');
+
+// ------------------------------------------------------------------ render
+function render() {
+  if (stopCamera && route() !== 'scan') { stopCamera(); stopCamera = null; }
+  document.documentElement.dataset.theme = state.settings.theme;
+  document.documentElement.dataset.mode = state.profile?.mode || draft.mode;
+  let r = route();
+  if (!state.profile && !ONBOARD.includes(r)) { r = 'login'; history.replaceState(null, '', '#login'); }
+  const screens = { login, mode, setup, home, vault, add, scan, voice, interactions, diet, helper, profile: profileView, summary };
+  app.innerHTML = `<section class="screen">${(screens[r] || home)()}</section>`;
+  const showNav = !ONBOARD.includes(r) && state.profile;
+  nav.classList.toggle('hidden', !showNav);
+  if (showNav) renderNav(r);
+  after[r]?.();
+  window.scrollTo(0, 0);
+}
+
+function renderNav(r) {
+  const items = [['home', 'home', 'Home'], ['vault', 'vault', 'Medicine Vault'], ['diet', 'diet', 'Diet'], ['helper', 'ai', 'AI Helper'], ['profile', 'user', 'Profile']];
+  nav.innerHTML = items.map(([k, ic, label]) => `<a href="#${k}" class="${r === k ? 'on' : ''}" ${r === k ? 'aria-current="page"' : ''}>${icon(ic, 24)}<span>${label}</span></a>`).join('');
+}
+
+const header = (title, back = 'home') => `<div class="row" style="margin-bottom:6px"><a class="icon-btn" href="#${back}" aria-label="Back">${icon('back')}</a><h1 style="margin:0;font-size:1.35em">${title}</h1></div>`;
+
+// ------------------------------------------------------------------ onboarding
+function login() {
+  return `
+  <img class="logo" src="icons/icon.svg" alt="" />
+  <h1 class="center brand" style="font-size:2.2em">MedPay</h1>
+  <p class="center muted">Your Family's Health Passbook</p>
+  <div class="card" style="margin-top:24px">
+    <label for="phone">Phone</label>
+    <div class="row"><span class="pill grey" style="padding:12px">+91</span><input id="phone" inputmode="numeric" maxlength="10" placeholder="98765 43210" /></div>
+    <div class="${otpSent ? '' : 'hidden'}">
+      <label>4-digit OTP</label>
+      <div class="otp">${[0, 1, 2, 3].map((i) => `<input class="otp-d" data-i="${i}" inputmode="numeric" maxlength="1" aria-label="OTP digit ${i + 1}" />`).join('')}</div>
+      <p class="small muted">Demo build: OTP is not sent by SMS - use <b>4829</b>.</p>
+    </div>
+  </div>
+  <button class="btn block" style="margin-top:18px" data-action="${otpSent ? 'verify-otp' : 'send-otp'}">${otpSent ? 'Verify & continue' : 'Get OTP →'}</button>
+  <button class="btn ghost block" style="margin-top:10px" data-action="demo">Try the demo (Ramesh, 72)</button>
+  <p class="disclaimer">MedPay helps you remember and understand medicines. It does not replace your doctor or pharmacist.</p>`;
+}
+
+function mode() {
+  const c = (k, em, t, s, d) => `<button class="card choice ${draft.mode === k ? 'on' : ''}" data-action="pick-mode" data-mode="${k}"><span class="emoji">${em}</span><span><h3>${t} <span class="muted" style="font-weight:400">(${s})</span></h3><span class="muted small">${d}</span></span></button>`;
+  return `
+  <div class="progress"><i class="on"></i><i></i><i></i></div>
+  <h1 class="center">Who will be using this app?</h1>
+  <div class="stack" style="margin-top:20px">
+    ${c('senior', '👴', 'For Myself', 'Senior Mode', 'Large text, voice reminders, easy one-tap log')}
+    ${c('caregiver', '👨‍👩‍👦', 'For My Parent', 'Caregiver', 'Monitor remotely, get missed dose alerts')}
+  </div>
+  <button class="btn block" style="margin-top:24px" data-action="to-setup">Continue</button>`;
+}
+
+function setup() {
+  const p = state.profile || {};
+  const d = { meals: { breakfast: '08:00', lunch: '13:00', dinner: '20:30' }, caregiver: {}, ...p, ...draft };
+  draft = d;
+  const chips = (list, key, multi) => `<div class="chips">${list.map(([v, l]) => `<button class="chip ${(multi ? draft[key].includes(v) : draft[key] === v) ? 'on' : ''}" data-action="chip" data-key="${key}" data-val="${v}" data-multi="${multi ? 1 : ''}" aria-pressed="${multi ? draft[key].includes(v) : draft[key] === v}">${l}</button>`).join('')}</div>`;
+  return `
+  <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <h1>Quick Health Profile</h1>
+  <div class="card">
+    <label for="f-name">${draft.mode === 'caregiver' ? "Parent's name" : 'Your name'}</label><input id="f-name" value="${esc(d.name || '')}" placeholder="Ramesh Sharma" />
+    <div class="row"><div class="grow"><label for="f-age">Age</label><input id="f-age" type="number" value="${esc(d.age || '')}" placeholder="72" /></div>
+    <div class="grow"><label for="f-weight">Weight (kg)</label><input id="f-weight" type="number" value="${esc(d.weight || '')}" placeholder="65" /></div></div>
+    <label>Health conditions</label>${chips(CONDITIONS.map((c) => [c.id, c.label]), 'conditions', true)}
+    <label for="f-allergy">Allergies (optional)</label><input id="f-allergy" value="${esc(d.allergies || '')}" placeholder="e.g. sulfa drugs" />
+    <label>Food preference</label>${chips([['veg', 'Vegetarian'], ['nonveg', 'Non-veg']], 'diet')}
+    <label>Language</label>${chips([['en', 'English'], ['hi', 'हिन्दी Hindi']], 'language')}
+    <label>Meal times (reminders follow these)</label>
+    <div class="row"><div class="grow"><span class="small muted">Breakfast</span><input id="m-b" type="time" value="${d.meals.breakfast}" /></div><div class="grow"><span class="small muted">Lunch</span><input id="m-l" type="time" value="${d.meals.lunch}" /></div><div class="grow"><span class="small muted">Dinner</span><input id="m-d" type="time" value="${d.meals.dinner}" /></div></div>
+    <label>Caregiver contact</label>
+    <div class="row"><input id="c-name" value="${esc(d.caregiver.name || '')}" placeholder="Amit" /><input id="c-rel" value="${esc(d.caregiver.relation || '')}" placeholder="Son" style="max-width:110px" /></div>
+    <input id="c-phone" style="margin-top:8px" inputmode="tel" value="${esc(d.caregiver.phone || '')}" placeholder="+91 98765 43210" />
+  </div>
+  <button class="btn block" style="margin-top:18px" data-action="save-profile" data-bio="1">${icon('finger')} Enable Fingerprint / Face ID</button>
+  <button class="btn ghost block" style="margin-top:10px" data-action="save-profile">Save without biometrics</button>`;
+}
+
+// ------------------------------------------------------------------ home
+function suggestions() {
+  const out = [];
+  const st = todayStatus(state);
+  const missed = st.find((d) => d.status === 'missed' && d.critical) || st.find((d) => d.status === 'missed');
+  if (missed) {
+    const med = getMedicine(state.meds.find((m) => m.id === missed.entryId)?.medId);
+    out.push({ id: `miss-${missed.key}`, action: `Log ${missed.name} as taken late (missed at ${fmt12(missed.time)})`, why: med?.precautions.missed || 'Take it when you remember unless the next dose is near.', approve: { type: 'log', key: missed.key } });
+  }
+  // separate levothyroxine from calcium / acid tablets
+  const thy = state.meds.find((m) => m.medId === 'levothyroxine');
+  if (thy) {
+    const clash = state.meds.find((m) => ['calcium', 'omeprazole', 'pantoprazole'].includes(m.medId) && (m.slots?.length ? m.slots : defaultSlots(m.medId, m.times)).includes('morning'));
+    if (clash && clash.medId === 'calcium') out.push({ id: `sep-${clash.id}`, action: `Move ${clash.name} to after lunch`, why: 'Calcium blocks the thyroid tablet if taken within 4 hours (official label).', approve: { type: 'slots', entryId: clash.id, slots: ['afternoon'] } });
+  }
+  const low = state.meds.find((m) => m.stock !== undefined && m.stock / (m.times || 1) <= 5);
+  if (low) out.push({ id: `refill-${low.id}-${low.stock}`, action: `Request a refill of ${low.name}`, why: `${low.stock} pills left - about ${Math.floor(low.stock / (low.times || 1))} day(s) at ${low.times} a day.`, approve: { type: 'refill', entryId: low.id } });
+  const v = validation();
+  if (v.conflicts.length) out.push({ id: `conf-${v.conflicts.length}-${v.conflicts[0].title}`, action: `Send ${v.conflicts.length} medicine conflict(s) to the doctor`, why: v.conflicts[0].why, approve: { type: 'goto', route: 'interactions' } });
+  return out.filter((s) => !(state.suggestions || []).includes(s.id));
+}
+
+function home() {
+  const p = state.profile;
+  const st = todayStatus(state);
+  const due = st.find((d) => d.status === 'due' || d.status === 'snoozed') || st.find((d) => d.status === 'missed') || st.find((d) => d.status === 'upcoming');
+  const sug = suggestions()[0];
+  const alerts = alertList();
+  const statusPill = { taken: '<span class="pill good">Taken</span>', due: '<span class="pill info">Due Now</span>', missed: '<span class="pill bad">Missed</span>', skipped: '<span class="pill grey">Skipped</span>', upcoming: '<span class="pill grey">Scheduled</span>', snoozed: '<span class="pill warn">Snoozed</span>' };
+  return `
+  <div class="row between" style="margin:-4px 0 12px">
+    <div class="row"><div class="avatar">${esc(initials(p.name))}</div><div><b>${esc(p.name.split(' ')[0])}, ${esc(p.age)}</b><br>${state.settings.biometric ? `<span class="pill good">${icon('shield', 12)} Biometric Active</span>` : '<span class="pill grey">Biometric off</span>'}</div></div>
+    <div class="row"><button class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${icon(state.settings.theme === 'dark' ? 'sun' : 'moon')}</button>
+    <button class="icon-btn" data-action="alerts" aria-label="Alerts">${icon('bell')}${alerts.length ? '<span class="dot"></span>' : ''}</button></div>
+  </div>
+  <div class="capsule">
+    <button class="scan" data-action="goto" data-route="scan">${icon('scan', 40)}<span>Scan Any Pill, Strip, or Rx</span></button>
+    <button class="voice" data-action="goto" data-route="voice"><span class="mic">${icon('mic', 26)}</span>Voice</button>
+  </div>
+  <div class="quick">
+    <button data-action="log-sheet"><span class="q">${icon('log', 28)}</span>Log Dose</button>
+    <button data-action="goto" data-route="interactions"><span class="q">${icon('shield', 28)}</span>Interactions</button>
+    <button data-action="refill-sheet"><span class="q">${icon('refill', 28)}</span>Refill Radar</button>
+    <button data-action="sos"><span class="q">${icon('sos', 28)}</span>Caregiver SOS</button>
+  </div>
+  ${due ? `
+  <div class="card accent" style="margin-top:18px">
+    <span class="pill ${due.status === 'missed' ? 'bad' : 'info'}">${due.status === 'missed' ? 'MISSED' : due.status === 'upcoming' ? 'NEXT' : 'DUE NOW'} • ${fmt12(due.time)}</span>
+    <h2 style="margin:10px 0 2px;font-size:1.4em">${esc(due.name)}</h2>
+    <p class="muted">Take ${esc(mealText(due.meal))}${due.slot ? ` (${slotLabel(due.slot).toLowerCase()})` : ''} with water</p>
+    <div class="btn-row" style="margin-top:12px"><button class="btn" data-action="take" data-key="${due.key}">Mark Taken</button><button class="btn ghost" data-action="snooze" data-key="${due.key}">Snooze 15m</button></div>
+  </div>` : `<div class="card" style="margin-top:18px"><h3>No medicines yet</h3><p class="muted">Scan a strip, speak, or type your first medicine.</p><a class="btn block" href="#add">${icon('plus')} Add medicine</a></div>`}
+  ${sug ? `
+  <div class="card soft" style="margin-top:16px">
+    <div class="row">${icon('ai', 24)}<h3 style="margin:0">AI Suggestion</h3></div>
+    <p><b>Action:</b> ${esc(sug.action)}</p>
+    <div class="why"><b>Why:</b> ${esc(sug.why)}</div>
+    <div class="btn-row" style="margin-top:12px"><button class="btn" data-action="approve-sug" data-id="${esc(sug.id)}">Approve</button><button class="btn ghost" data-action="dismiss-sug" data-id="${esc(sug.id)}">Keep Original</button></div>
+  </div>` : ''}
+  <h2>Health Passbook · Today</h2>
+  <div class="list">${st.length ? st.map((d) => `<div class="item"><span class="grow">${fmt12(d.time)} • ${esc(d.name)}</span>${statusPill[d.status]}</div>`).join('') : '<div class="item muted">Your daily doses will appear here.</div>'}</div>`;
+}
+
+const initials = (n = '') => n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+function alertList() {
+  const out = [];
+  todayStatus(state).filter((d) => d.status === 'missed').forEach((d) => out.push({ t: 'bad', text: `Missed ${d.name} at ${fmt12(d.time)}` }));
+  state.meds.filter((m) => m.stock !== undefined && m.stock / (m.times || 1) <= 5).forEach((m) => out.push({ t: 'warn', text: `Refill soon: ${m.name} - ${m.stock} pills left` }));
+  const v = validation();
+  if (v.conflicts.length) out.push({ t: 'warn', text: `${v.conflicts.length} medicine conflict(s) to review` });
+  (state.reports || []).filter((r) => r.type === 'escalation' && r.date === today()).forEach((r) => out.push({ t: 'bad', text: r.text }));
+  return out;
+}
+
+// ------------------------------------------------------------------ vault
+function vault() {
+  const v = validation();
+  return `
+  ${header('Medicine Vault')}
+  <p class="muted">Each medicine is checked against official drug data. The score shows how strongly official sources support taking it as entered - it is not a diagnosis.</p>
+  <div class="btn-row" style="margin:12px 0"><a class="btn" href="#add">${icon('plus')} Add</a><button class="btn ghost" data-action="recheck">Run safety check</button></div>
+  <div id="agent-steps"></div>
+  <div class="stack">${v.results.map((r) => {
+    const e = state.meds.find((m) => m.id === r.entryId);
+    const sched = buildSchedule([e], state.profile).map((d) => fmt12(d.time)).join(', ');
+    return `<button class="card row" style="width:100%;text-align:left;cursor:pointer" data-action="med-detail" data-id="${e.id}">
+      <span class="score ${r.band.key}">${r.score === null ? '?' : r.score + '%'}</span>
+      <span class="grow"><b>${esc(e.name)} ${esc(e.strength)}${doseUnit(e.medId)}</b>${e.brand ? ` <span class="muted small">(${esc(e.brand)})</span>` : ''}<br>
+      <span class="small muted">${esc(sched)} · ${esc(mealText(e.meal))} · ${e.stock ?? '-'} left</span><br>
+      <span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span></span>
+    </button>`;
+  }).join('') || '<p class="muted">No medicines yet.</p>'}</div>`;
+}
+
+function medDetail(id) {
+  const e = state.meds.find((m) => m.id === id);
+  const med = getMedicine(e.medId);
+  const r = validation().results.find((x) => x.entryId === id);
+  sheet(`
+    <div class="row"><span class="score ${r.band.key}">${r.score === null ? '?' : r.score + '%'}</span><div><h2 style="margin:0">${esc(e.name)} ${esc(e.strength)}${doseUnit(e.medId)}</h2><span class="muted small">${esc(med?.class || '')}</span></div></div>
+    <p><span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span> <span class="small muted">${esc(r.band.action)}</span></p>
+    <h3 style="margin-top:14px">What the agent checked</h3>
+    ${r.issues.map((i) => `<div class="issue"><span class="b ${i.severity}"></span><span>${esc(i.text)}</span></div>`).join('')}
+    ${med ? `<h3 style="margin-top:14px">Precautions</h3>
+    <div class="issue"><b>How:</b>&nbsp;${esc(med.precautions.how)}</div>
+    <div class="issue"><b>Avoid:</b>&nbsp;${esc(med.precautions.avoid.join('; '))}</div>
+    <div class="issue"><b>Watch for:</b>&nbsp;${esc(med.precautions.watch.join('; '))}</div>
+    <div class="issue"><b>If missed:</b>&nbsp;${esc(med.precautions.missed)}</div>` : ''}
+    <h3 style="margin-top:14px">Sources</h3>
+    ${r.sources.map((s) => `<div class="small"><a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`).join('') || '<p class="small muted">No official source found.</p>'}
+    <div class="btn-row" style="margin-top:18px"><button class="btn quiet" data-action="stock" data-id="${id}">Update stock</button><button class="btn danger" data-action="delete-med" data-id="${id}">Remove</button></div>
+    <p class="disclaimer">Never stop or change a medicine without asking your doctor.</p>`);
+}
+
+// ------------------------------------------------------------------ add
+function add() {
+  const opts = MEDICINES.map((m) => `<option value="${esc(m.generic)}">${esc(m.brands.join(', '))}</option>`).join('');
+  return `
+  ${header('Add medicine')}
+  <div class="btn-row"><a class="btn ghost" href="#scan">${icon('camera')} Scan</a><a class="btn ghost" href="#voice">${icon('mic')} Speak</a></div>
+  <div class="card" style="margin-top:14px">
+    <label for="a-name">Medicine name or brand</label>
+    <input id="a-name" list="medlist" placeholder="e.g. Glycomet or Metformin" autocomplete="off" />
+    <datalist id="medlist">${opts}</datalist>
+    <div id="a-match" class="small muted" style="margin-top:6px"></div>
+    <div class="row"><div class="grow"><label for="a-str">Strength</label><select id="a-str"><option value="">-</option></select></div>
+    <div class="grow"><label for="a-times">Times a day</label><select id="a-times"><option>1</option><option>2</option><option>3</option></select></div></div>
+    <label for="a-meal">How you take it</label>
+    <select id="a-meal">${['after', 'before', 'with', 'empty', 'any'].map((m) => `<option value="${m}">${mealText(m)}</option>`).join('')}</select>
+    <label for="a-doc">What the doctor said (optional)</label>
+    <select id="a-doc"><option value="">Not sure</option>${['after', 'before', 'with', 'empty', 'any'].map((m) => `<option value="${m}">${mealText(m)}</option>`).join('')}</select>
+    <div class="row"><div class="grow"><label for="a-stock">Pills in stock</label><input id="a-stock" type="number" value="30" /></div>
+    <div class="grow"><label for="a-doctor">Prescribed by</label><input id="a-doctor" placeholder="Dr. name" /></div></div>
+  </div>
+  <button class="btn block" style="margin-top:16px" data-action="save-med">Check & add to schedule</button>`;
+}
+
+function fillMedForm(med, strength) {
+  const s = document.getElementById('a-str');
+  if (!s) return;
+  document.getElementById('a-match').innerHTML = med ? `Matched: <b>${esc(med.generic)}</b> · ${esc(med.class)}` : 'Not in the official reference table - it can be added but not checked.';
+  s.innerHTML = med ? med.strengths.map((x) => `<option ${x === strength ? 'selected' : ''}>${x}</option>`).join('') : '<option value="">-</option>';
+  if (med) { document.getElementById('a-times').value = String(med.defaultTimes); document.getElementById('a-meal').value = med.meal; }
+}
+
+function addMedicine(entry) {
+  const before = validation().conflicts.length;
+  update((s) => s.meds.push(entry));
+  const v = validation();
+  const r = v.results.find((x) => x.entryId === entry.id);
+  const fresh = v.conflicts.filter((c) => c.a === entry.id || c.b === entry.id);
+  if (fresh.length || v.conflicts.length > before) {
+    conflictSheet(fresh[0] || v.conflicts[0], r);
+  } else {
+    toast(`${entry.name} added · evidence score ${r.score ?? '?'}%`);
+    go('vault');
+  }
+  native.scheduleNativeReminders(buildSchedule(state.meds, state.profile));
+}
+
+function conflictSheet(c, r) {
+  sheet(`
+    <span class="pill ${c.band.key}">Conflict found - Ask your doctor/pharmacist</span>
+    <h2>${esc(c.title)}</h2>
+    <div class="row"><span class="score ${c.band.key}">${c.score ?? '?'}%</span><p class="grow"><b>Evidence score: ${c.score ?? '?'}%</b><br><span class="muted small">${esc(c.band.label)}</span></p></div>
+    <div class="why"><b>Why:</b> ${esc(c.why)}</div>
+    <p class="small"><b>Source:</b> ${c.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ')}</p>
+    <div class="stack" style="margin-top:14px">
+      <button class="btn block" data-action="send-doctor">${icon('doc')} Send to doctor</button>
+      <a class="btn ghost block" href="tel:">${icon('phone')} Call pharmacist</a>
+      <button class="btn quiet block" data-action="close-sheet">I understand</button>
+    </div>
+    <p class="disclaimer">MedPay does not change your medicines. Your doctor decides.</p>`);
+}
+
+// ------------------------------------------------------------------ scanner
+function scan() {
+  return `
+  ${header('Scan pill, strip or Rx')}
+  <div class="viewfinder"><video id="cam" playsinline muted></video><div class="corners"></div><span class="hint">Align pill, strip, or Rx</span><span id="cam-msg" class="small" style="position:absolute;top:16px"></span></div>
+  <button class="btn block" style="margin-top:14px" data-action="capture">${icon('camera')} Capture</button>
+  <p class="small muted center">Hackathon build: the vision match is simulated - pick the correct medicine if it is wrong.</p>`;
+}
+
+function scanSheet() {
+  const guess = scanResult;
+  const med = getMedicine(guess.medId);
+  const inList = state.meds.find((m) => m.medId === med.id);
+  sheet(`
+    <span class="pill info">AI Vision Match • ${guess.confidence}% Confidence</span>
+    <h2 style="font-size:1.5em">${esc(med.generic)} ${guess.strength}${med.doseUnit === 'mcg' ? 'mcg' : 'mg'}</h2>
+    <div class="chips"><span class="pill info">${esc(mealText(med.meal))}</span>${med.precautions.avoid[0] ? `<span class="pill warn">Avoid: ${esc(med.precautions.avoid[0].split(' (')[0])}</span>` : ''}</div>
+    <label for="scan-fix">Not right? Choose the medicine</label>
+    <select id="scan-fix">${MEDICINES.map((m) => `<option value="${m.id}" ${m.id === med.id ? 'selected' : ''}>${esc(m.generic)} (${esc(m.brands[0])})</option>`).join('')}</select>
+    <div class="stack" style="margin-top:16px">
+      ${inList ? `<button class="btn block" data-action="scan-log" data-id="${inList.id}">Log Dose Taken Now</button>` : ''}
+      <button class="btn ${inList ? 'ghost' : ''} block" data-action="scan-add">Add to Daily Schedule</button>
+    </div>`);
+}
+
+// ------------------------------------------------------------------ voice
+function voice() {
+  return `
+  ${header('MedPay Voice Assistant')}
+  <div class="center"><span class="pill info">${state.profile.language === 'hi' ? 'हिन्दी / English' : 'Hindi / English'}</span></div>
+  <div class="wave" id="wave">${'<i></i>'.repeat(14)}</div>
+  <button class="bigmic" data-action="listen" aria-label="Start speaking">${icon('mic', 40)}</button>
+  <p class="center muted small" id="v-status">${native.speechSupported() ? 'Tap the mic and speak' : 'Voice input is not supported in this browser - type below'}</p>
+  <div class="row" style="margin-top:8px"><input id="v-text" placeholder='e.g. "I finished lunch and took my sugar pill"' /><button class="btn sm" data-action="v-send">Send</button></div>
+  <div class="chat" id="v-chat" style="margin-top:16px"></div>`;
+}
+
+async function handleUtterance(text, target) {
+  const box = document.getElementById(target);
+  if (!text) return;
+  box.insertAdjacentHTML('beforeend', `<div class="bubble me">${esc(text)}</div>`);
+  const res = interpret(text, state);
+  if (res.action?.type === 'log') {
+    const entry = state.meds.find((m) => m.id === res.action.entryId);
+    const dose = todayStatus(state).find((d) => d.entryId === entry.id && !['taken', 'skipped'].includes(d.status)) || todayStatus(state).find((d) => d.entryId === entry.id);
+    logDose(dose.key, 'voice');
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    box.insertAdjacentHTML('beforeend', `<div class="bubble ai">Great! I have marked ${esc(dose.name)} as taken at ${t}.<div class="why"><b>Why:</b> ${esc(res.why)}</div></div>
+      <div class="card" style="background:var(--good-soft);border-color:transparent"><b>${icon('check', 18)} Health Passbook Updated</b><br><span class="small">• Synced to caregiver</span> <button class="btn sm quiet" data-action="undo" data-key="${dose.key}">Undo</button></div>`);
+    native.speak(state.profile.language === 'hi' ? `${dose.name} ली गई दर्ज कर दी गई है` : `Marked ${dose.name} as taken.`, lang());
+  } else {
+    box.insertAdjacentHTML('beforeend', aiBubble(res));
+    native.speak(res.reply.split('\n')[0], lang());
+  }
+}
+
+// ------------------------------------------------------------------ interactions
+function interactions() {
+  const v = validation();
+  return `
+  ${header('Interactions & conflicts')}
+  <p class="muted">The Validation Agent compared every medicine with your conditions and with each other, using official label data.</p>
+  <details class="card" style="margin:12px 0"><summary><b>What the agent did</b> (${v.steps.length} tool calls)</summary><div class="steps">${v.steps.map((s) => `<div><code>${s.tool}</code> - ${esc(s.detail)}</div>`).join('')}</div></details>
+  ${v.conflicts.length ? v.conflicts.map((c, i) => `
+    <div class="card" style="margin-top:12px">
+      <span class="pill ${c.band.key}">${c.severity === 'high' ? 'High risk' : 'Caution'} - Ask doctor/pharmacist</span>
+      <div class="row" style="margin-top:10px"><span class="score ${c.band.key}">${c.score ?? '?'}%</span><h3 class="grow">${esc(c.title)}</h3></div>
+      <div class="why"><b>Why:</b> ${esc(c.why)}</div>
+      <p class="small"><b>Source:</b> ${c.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ')}</p>
+      <div class="btn-row"><button class="btn sm" data-action="send-doctor" data-i="${i}">Send to doctor</button><a class="btn sm ghost" href="tel:">Call pharmacist</a></div>
+    </div>`).join('') : `<div class="card" style="margin-top:12px"><span class="pill good">No conflicts found</span><p>Your medicines and conditions show no known conflicts in the official reference data.</p></div>`}
+  <p class="disclaimer">MedPay never tells you to stop a medicine. Conflicts are sent to your doctor for a decision.</p>`;
+}
+
+// ------------------------------------------------------------------ diet
+function diet() {
+  const d = runDiet(state.profile, state.meds);
+  const logged = state.mealsLogged[today()] || {};
+  return `
+  ${header('Diet Chart')}
+  <p class="muted">Daily targets for ${esc(state.profile.name.split(' ')[0])} (${esc(state.profile.age)} yrs, ${esc(state.profile.conditions.map((c) => CONDITIONS.find((x) => x.id === c)?.label).join(', '))}). Tap a nutrient to see foods.</p>
+  ${d.avoid.map((a) => `<div class="card" style="background:var(--bad-soft);border-color:transparent;margin-top:10px"><b>Avoid: ${esc(a.name)}</b><br><span class="small">${esc(a.why)} (with ${esc(a.meds.join(', '))})</span></div>`).join('')}
+  ${d.notes.map((n) => `<div class="card soft" style="margin-top:10px"><span class="small">${icon('ai', 16)} ${esc(n.text)}</span></div>`).join('')}
+  <div class="nutrients" style="margin-top:14px">${d.targets.map((t) => {
+    const val = logged[t.id] || 0;
+    const pct = Math.min(100, Math.round((val / t.value) * 100));
+    const over = t.limit && val > t.value;
+    return `<button class="nut ${d.highlight.includes(t.id) ? 'hl' : ''}" data-action="nutrient" data-id="${t.id}">${d.highlight.includes(t.id) ? '<span class="star" title="Focus for you">★</span>' : ''}
+      <span class="ring" style="--p:${pct};${t.limit ? `--ring:${over ? 'var(--bad)' : 'var(--good)'}` : ''}"><span>${pct}%</span></span>
+      <b>${esc(t.label)}</b><span class="muted">${fmtNum(val)} / ${fmtNum(t.value)} ${t.unit}</span></button>`;
+  }).join('')}</div>
+  <h2>Suggested meal plan</h2>
+  <div class="stack">${d.plan.map((m) => `<div class="card"><b>${m.meal}</b><p class="muted small">${m.items.map(esc).join(' · ')}</p></div>`).join('')}</div>
+  <details class="card" style="margin-top:12px"><summary><b>How the Diet Agent built this</b></summary><div class="steps">${d.steps.map((s) => `<div><code>${s.tool}</code> - ${esc(s.detail)}</div>`).join('')}</div></details>
+  <p class="disclaimer">Targets are general guidance from ICMR-NIN and WHO for older adults. Ask a dietitian for a personal plan.</p>`;
+}
+const fmtNum = (n) => (n >= 100 ? Math.round(n).toLocaleString('en-IN') : +n.toFixed(1));
+
+function nutrientSheet(id) {
+  const d = runDiet(state.profile, state.meds);
+  const t = d.targets.find((x) => x.id === id);
+  sheet(`
+    <h2 style="margin-top:0">${esc(t.label)}</h2>
+    <p class="muted">${esc(t.why)}</p>
+    <p class="small"><b>Daily ${t.limit ? 'limit' : 'target'}:</b> ${fmtNum(t.value)} ${t.unit}</p>
+    <div class="stack">${d.foods[id].map((f, i) => `
+      <div class="card row">
+        <span class="grow"><b>${esc(f.name)}</b><br><span class="small muted">${esc(f.portion)}${f.amount ? ` · ~${fmtNum(f.amount)} ${t.unit}` : ''} · ${f.tags.includes('nonveg') ? 'Non-veg' : 'Veg'}</span>
+        ${f.warnings.length ? f.warnings.map((w) => `<br><span class="pill warn" style="white-space:normal">${esc(w)}</span>`).join('') : '<br><span class="pill good">Safe with your medicines</span>'}</span>
+        <button class="btn sm" data-action="eat" data-n="${id}" data-i="${i}">Add</button>
+      </div>`).join('')}</div>
+    <p class="disclaimer">Values are approximate (Indian Food Composition Tables, ICMR-NIN).</p>`);
+}
+
+// ------------------------------------------------------------------ AI helper
+function aiBubble(res, i) {
+  return `<div class="bubble ai">${esc(res.reply)}
+    ${res.why ? `<div class="why"><b>Why:</b> ${esc(res.why)}</div>` : ''}
+    ${res.sources ? `<div class="small" style="margin-top:6px">${res.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ')}</div>` : ''}
+    ${res.tasks ? `<div class="small muted" style="margin-top:6px">Tools used: ${res.tasks.join(', ')}</div>` : ''}
+    ${res.action && res.action.type !== 'log' && i !== undefined && !res.done ? `<div class="btn-row" style="margin-top:10px"><button class="btn sm" data-action="ai-approve" data-i="${i}">${actionLabel(res.action)}</button><button class="btn sm ghost" data-action="ai-decline" data-i="${i}">Not now</button></div>` : ''}
+    ${res.done ? `<div class="small" style="margin-top:6px">${esc(res.done)}</div>` : ''}
+  </div>`;
+}
+const actionLabel = (a) => ({ reminders: 'Approve & set reminders', add: 'Add to my medicines', report: 'Send report to doctor', goto: 'Open', log: 'Log it' }[a.type] || 'Approve');
+
+function helper() {
+  const prompts = ['I have BP + diabetes meds - make a simple schedule + precautions', 'Is ibuprofen safe for me?', 'I took my sugar pill', 'What should I eat for B12?'];
+  return `
+  ${header('AI Helper')}
+  <p class="muted small">Give a goal in your own words. The helper uses app tools (match, check, schedule, diet) and always asks before acting.</p>
+  <div class="chips" style="margin:10px 0">${prompts.map((p) => `<button class="chip" data-action="ai-prompt" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}</div>` : aiBubble(m, i))).join('')}</div>
+  <div class="row" style="margin-top:14px"><input id="ai-text" placeholder="Ask MedPay..." /><button class="btn sm" data-action="ai-send">Send</button><button class="icon-btn" data-action="ai-mic" aria-label="Speak">${icon('mic')}</button></div>`;
+}
+
+function askHelper(text) {
+  if (!text) return;
+  chat.push({ me: true, text });
+  const res = interpret(text, state);
+  if (res.action?.type === 'log') {
+    const entry = state.meds.find((m) => m.id === res.action.entryId);
+    const dose = todayStatus(state).find((d) => d.entryId === entry.id && !['taken', 'skipped'].includes(d.status)) || todayStatus(state).find((d) => d.entryId === entry.id);
+    logDose(dose.key, 'voice');
+    res.reply = `Done - ${dose.name} marked as taken. Synced to caregiver.`;
+  }
+  chat.push(res);
+  render();
+  setTimeout(() => document.getElementById('ai-chat')?.lastElementChild?.scrollIntoView({ behavior: 'smooth' }), 50);
+}
+
+// ------------------------------------------------------------------ profile & summary
+function profileView() {
+  const p = state.profile;
+  const sw = (on, act) => `<button class="switch ${on ? 'on' : ''}" data-action="${act}" role="switch" aria-checked="${on}"></button>`;
+  return `
+  <div class="row"><div class="avatar" style="width:64px;height:64px;font-size:1.4em">${esc(initials(p.name))}</div><div><h1 style="margin:0">${esc(p.name)}</h1><span class="muted">${esc(p.age)} yrs · ${esc(p.conditions.map((c) => CONDITIONS.find((x) => x.id === c)?.label).join(', '))}</span></div></div>
+  <div class="card" style="margin-top:16px">
+    <div class="row between"><span>Dark theme</span>${sw(state.settings.theme === 'dark', 'theme')}</div>
+    <div class="row between" style="margin-top:14px"><span>Senior Mode (large text, voice)</span>${sw(p.mode === 'senior', 'toggle-senior')}</div>
+    <div class="row between" style="margin-top:14px"><span>Reminder notifications</span><button class="btn sm ghost" data-action="notif">${'Notification' in window && Notification.permission === 'granted' ? 'Test' : 'Enable'}</button></div>
+    <div class="row between" style="margin-top:14px"><span>Biometric caregiver lock</span><button class="btn sm ghost" data-action="bio">${state.settings.biometric ? 'Active ✓' : 'Enable'}</button></div>
+  </div>
+  <h2>Caregiver safety rules ${state.settings.biometric ? icon('shield', 18) : ''}</h2>
+  <div class="card">
+    <div class="row between"><span><b>Missed-dose escalation</b><br><span class="small muted">Alert ${esc(p.caregiver?.name || 'caregiver')} if a critical BP/heart dose is missed for more than ${state.settings.escalateAfter} min</span></span>${sw(state.settings.escalation, 'toggle-escalation')}</div>
+  </div>
+  <div class="stack" style="margin-top:16px">
+    <a class="btn block" href="#summary">${icon('doc')} Health summary for doctor</a>
+    <a class="btn ghost block" href="portal.html" target="_blank">Open caregiver web portal</a>
+    <button class="btn quiet block" data-action="edit-profile">Edit health profile</button>
+    <button class="btn quiet block" data-action="reset">Reset app</button>
+  </div>
+  <p class="disclaimer">Data stays on this device (offline-first). Demo build v0.1.</p>`;
+}
+
+function summaryText() {
+  const p = state.profile;
+  const v = validation();
+  const sched = buildSchedule(state.meds, p);
+  const adh = adherence(7);
+  const d = runDiet(p, state.meds);
+  return [
+    `${p.name}, ${p.age} yrs`,
+    `Conditions: ${p.conditions.map((c) => CONDITIONS.find((x) => x.id === c)?.label).join(', ')}`,
+    `\nMedicines and timings:`,
+    ...sched.map((s) => `  ${fmt12(s.time)} - ${s.name} (${mealText(s.meal)})`),
+    `\nLast 7 days adherence: ${adh.pct}% (${adh.taken} of ${adh.total} doses)`,
+    v.conflicts.length ? `\nOpen conflicts for doctor review:\n${v.conflicts.map((c) => `  - ${c.title} (evidence score ${c.score}%): ${c.why}`).join('\n')}` : '\nNo medicine conflicts found in official data.',
+    `\nDiet focus: ${d.highlight.map((h) => d.targets.find((t) => t.id === h)?.label).join(', ') || 'balanced diet'}${d.avoid.length ? `; avoid ${d.avoid.map((a) => a.name).join(', ')}` : ''}`,
+    `\nGenerated by MedPay on ${new Date().toLocaleDateString('en-IN')}. For discussion with a doctor - not a prescription.`,
+  ].join('\n');
+}
+
+function summary() {
+  return `
+  ${header('Health summary', 'profile')}
+  <p class="muted">Review this before sharing it with your doctor.</p>
+  <div class="card"><pre style="white-space:pre-wrap;font-family:inherit;margin:0;line-height:1.5">${esc(summaryText())}</pre></div>
+  <div class="btn-row" style="margin-top:14px"><button class="btn" data-action="share-summary">Share</button><button class="btn ghost" data-action="read-summary">Read aloud</button></div>`;
+}
+
+export function adherence(days) {
+  const since = new Date(); since.setDate(since.getDate() - days);
+  const recs = state.log.filter((l) => new Date(l.date) >= since && l.date < today());
+  const taken = recs.filter((l) => l.status === 'taken').length;
+  return { taken, total: recs.length, pct: recs.length ? Math.round((taken / recs.length) * 100) : 100 };
+}
+
+// ------------------------------------------------------------------ actions
+function logDose(key, via = 'tap') {
+  const date = today();
+  const entryId = key.split('@')[0];
+  update((s) => {
+    s.log = s.log.filter((l) => !(l.key === key && l.date === date));
+    s.log.push({ key, entryId, date, status: 'taken', at: new Date().toISOString(), via });
+    const e = s.meds.find((m) => m.id === entryId);
+    if (e && e.stock > 0) e.stock -= 1;
+  });
+}
+
+const actions = {
+  'send-otp': () => {
+    const ph = document.getElementById('phone').value.replace(/\D/g, '');
+    if (ph.length !== 10) return toast('Enter a 10-digit phone number');
+    draft.phone = `+91 ${ph}`; otpSent = true; render();
+    document.querySelector('.otp-d')?.focus();
+  },
+  'verify-otp': () => {
+    const code = [...document.querySelectorAll('.otp-d')].map((i) => i.value).join('');
+    if (code !== '4829') return toast('Wrong OTP. Demo OTP is 4829');
+    go('mode');
+  },
+  demo: () => { loadDemo(); toast('Demo loaded: Ramesh Sharma, 72'); go('home'); },
+  'pick-mode': (el) => { draft.mode = el.dataset.mode; render(); },
+  'to-setup': () => go('setup'),
+  chip: (el) => {
+    const { key, val, multi } = el.dataset;
+    if (multi) draft[key] = draft[key].includes(val) ? draft[key].filter((x) => x !== val) : [...draft[key], val];
+    else draft[key] = val;
+    captureSetup(); render();
+  },
+  'save-profile': async (el) => {
+    captureSetup();
+    if (!draft.name || !draft.age) return toast('Please add a name and age');
+    const profile = { name: draft.name, age: +draft.age, weight: +draft.weight || 65, conditions: draft.conditions, allergies: draft.allergies, language: draft.language, diet: draft.diet, meals: draft.meals, caregiver: draft.caregiver, mode: draft.mode, phone: draft.phone || state.profile?.phone };
+    update((s) => { s.profile = profile; });
+    if (el.dataset.bio) await enableBiometric();
+    toast('Profile saved'); go('home');
+  },
+  goto: (el) => go(el.dataset.route),
+  theme: () => update((s) => { s.settings.theme = s.settings.theme === 'dark' ? 'light' : 'dark'; }),
+  'toggle-senior': () => update((s) => { s.profile.mode = s.profile.mode === 'senior' ? 'caregiver' : 'senior'; }),
+  take: (el) => { logDose(el.dataset.key); toast('Marked as taken ✓'); native.speak(state.profile.language === 'hi' ? 'दवा ली गई दर्ज कर दी गई' : 'Dose marked as taken', lang()); },
+  undo: (el) => { update((s) => { s.log = s.log.filter((l) => !(l.key === el.dataset.key && l.date === today())); const e = s.meds.find((m) => m.id === el.dataset.key.split('@')[0]); if (e) e.stock += 1; }); toast('Undone'); el.closest('.card')?.remove(); },
+  snooze: (el) => { update((s) => { s.snoozed[`${today()}|${el.dataset.key}`] = Date.now() + 15 * 60000; }); toast('Snoozed for 15 minutes'); },
+  'approve-sug': (el) => {
+    const s = suggestions().find((x) => x.id === el.dataset.id);
+    if (!s) return;
+    const a = s.approve;
+    if (a.type === 'log') logDose(a.key, 'tap');
+    if (a.type === 'slots') update((st) => { st.meds.find((m) => m.id === a.entryId).slots = a.slots; });
+    if (a.type === 'refill') update((st) => { st.reports.push({ type: 'refill', entryId: a.entryId, date: today(), at: new Date().toISOString(), text: `Refill requested: ${st.meds.find((m) => m.id === a.entryId).name}` }); });
+    update((st) => { st.suggestions.push(s.id); });
+    if (a.type === 'goto') return go(a.route);
+    toast('Approved ✓');
+  },
+  'dismiss-sug': (el) => { update((st) => { st.suggestions.push(el.dataset.id); }); toast('Kept original'); },
+  alerts: () => {
+    const a = alertList();
+    sheet(`<h2 style="margin-top:0">Alerts</h2>${a.length ? a.map((x) => `<div class="card" style="margin-top:8px"><span class="pill ${x.t}">${x.t === 'bad' ? 'Urgent' : 'Notice'}</span> ${esc(x.text)}</div>`).join('') : '<p class="muted">No alerts. All good!</p>'}`);
+  },
+  'log-sheet': () => {
+    const st = todayStatus(state);
+    sheet(`<h2 style="margin-top:0">Log a dose</h2><div class="stack">${st.map((d) => `<div class="card row"><span class="grow"><b>${esc(d.name)}</b><br><span class="small muted">${fmt12(d.time)} · ${d.status}</span></span>${d.status === 'taken' ? '<span class="pill good">Taken</span>' : `<button class="btn sm" data-action="take-close" data-key="${d.key}">Taken</button>`}</div>`).join('') || '<p class="muted">No doses today.</p>'}</div>`);
+  },
+  'take-close': (el) => { logDose(el.dataset.key); closeSheet(); toast('Marked as taken ✓'); },
+  'refill-sheet': () => {
+    sheet(`<h2 style="margin-top:0">Refill Radar</h2><div class="stack">${state.meds.map((m) => {
+      const days = Math.floor((m.stock ?? 0) / (m.times || 1));
+      const pct = Math.min(100, (days / 30) * 100);
+      return `<div class="card"><div class="row between"><b>${esc(m.name)} ${esc(m.strength)}${doseUnit(m.medId)}</b><span class="pill ${days <= 5 ? 'bad' : days <= 10 ? 'warn' : 'good'}">${days} days</span></div>
+        <div style="height:8px;background:var(--surface-2);border-radius:8px;margin:10px 0"><div style="height:8px;width:${pct}%;background:${days <= 5 ? 'var(--bad)' : 'var(--primary)'};border-radius:8px"></div></div>
+        <span class="small muted">${m.stock ?? 0} pills left</span> ${days <= 5 ? `<button class="btn sm" data-action="refill" data-id="${m.id}">Request refill</button>` : ''}</div>`;
+    }).join('')}</div><p class="disclaimer">A refill request notifies your caregiver - nothing is ordered or paid automatically.</p>`);
+  },
+  refill: (el) => { update((st) => { st.reports.push({ type: 'refill', entryId: el.dataset.id, date: today(), at: new Date().toISOString(), text: `Refill requested: ${st.meds.find((m) => m.id === el.dataset.id).name}` }); }); closeSheet(); toast('Refill request sent to caregiver'); },
+  sos: () => {
+    const c = state.profile.caregiver || {};
+    sheet(`<h2 style="margin-top:0">Caregiver SOS</h2><p>Alert ${esc(c.name || 'your caregiver')} ${c.relation ? `(${esc(c.relation)})` : ''} now?</p>
+      <div class="stack"><a class="btn danger block" href="tel:${esc((c.phone || '').replace(/\s/g, ''))}">${icon('phone')} Call ${esc(c.name || 'caregiver')}</a>
+      <button class="btn block" data-action="sos-send">Send alert to caregiver app</button><button class="btn quiet block" data-action="close-sheet">Cancel</button></div>`);
+  },
+  'sos-send': () => { update((st) => { st.reports.push({ type: 'escalation', date: today(), at: new Date().toISOString(), text: `SOS from ${st.profile.name.split(' ')[0]}` }); }); closeSheet(); toast('Caregiver alerted'); native.notify('SOS sent', `${state.profile.caregiver?.name || 'Caregiver'} has been alerted.`); },
+  recheck: () => {
+    const v = validation();
+    document.getElementById('agent-steps').innerHTML = `<div class="card soft"><b>${icon('ai', 18)} Validation Agent ran ${v.steps.length} tools</b><div class="steps">${v.steps.map((s) => `<div><code>${s.tool}</code> - ${esc(s.detail)}</div>`).join('')}</div></div>`;
+  },
+  'med-detail': (el) => medDetail(el.dataset.id),
+  'delete-med': async (el) => {
+    if (!(await native.verifyBiometric(state.settings.biometric))) return toast('Biometric check failed');
+    update((s) => { s.meds = s.meds.filter((m) => m.id !== el.dataset.id); });
+    closeSheet(); toast('Medicine removed');
+  },
+  stock: (el) => {
+    const n = prompt('How many pills are left?');
+    if (n === null || isNaN(+n)) return;
+    update((s) => { s.meds.find((m) => m.id === el.dataset.id).stock = +n; });
+    closeSheet(); toast('Stock updated');
+  },
+  'save-med': () => {
+    const name = document.getElementById('a-name').value.trim();
+    if (!name) return toast('Enter a medicine name');
+    const med = findMedicine(name);
+    const times = +document.getElementById('a-times').value;
+    addMedicine({
+      id: uid(), medId: med?.id || `custom-${uid()}`, name: med ? med.generic.split(' (')[0] : name,
+      brand: med?.brands.find((b) => name.toLowerCase().includes(b.toLowerCase())) || '',
+      strength: +document.getElementById('a-str').value || '', times, meal: document.getElementById('a-meal').value,
+      doctorMeal: document.getElementById('a-doc').value, stock: +document.getElementById('a-stock').value || 0,
+      doctor: document.getElementById('a-doctor').value, addedVia: 'typed',
+    });
+  },
+  capture: () => {
+    // Simulated vision match: prefer a medicine already in the list (re-scan to log), else a common one.
+    const pool = state.meds.length ? state.meds.map((m) => m.medId).filter((id) => getMedicine(id)) : ['metformin'];
+    const medId = pool[Math.floor(Math.random() * pool.length)] || 'metformin';
+    const med = getMedicine(medId);
+    const entry = state.meds.find((m) => m.medId === medId);
+    scanResult = { medId, strength: entry?.strength || med.strengths[0], confidence: 92 + Math.floor(Math.random() * 8) };
+    scanSheet();
+  },
+  'scan-log': (el) => {
+    const dose = todayStatus(state).find((d) => d.entryId === el.dataset.id && !['taken'].includes(d.status));
+    if (dose) logDose(dose.key, 'scanner');
+    closeSheet(); toast('Dose logged via scanner ✓'); go('home');
+  },
+  'scan-add': () => {
+    const id = document.getElementById('scan-fix').value;
+    const med = getMedicine(id);
+    closeSheet();
+    addMedicine({ id: uid(), medId: id, name: med.generic.split(' (')[0], strength: id === scanResult.medId ? scanResult.strength : med.strengths[0], times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'scanner' });
+  },
+  listen: async () => {
+    const status = document.getElementById('v-status');
+    const wave = document.getElementById('wave');
+    try {
+      wave.classList.add('on'); status.textContent = 'Listening...';
+      const text = await native.listen(lang());
+      wave.classList.remove('on'); status.textContent = text ? 'Got it' : 'Did not catch that - try again';
+      await handleUtterance(text, 'v-chat');
+    } catch (e) {
+      wave.classList.remove('on'); status.textContent = `Voice unavailable (${e.message}) - type below`;
+    }
+  },
+  'v-send': () => { const i = document.getElementById('v-text'); handleUtterance(i.value.trim(), 'v-chat'); i.value = ''; },
+  'send-doctor': async () => {
+    const text = summaryText();
+    update((s) => { s.reports.push({ type: 'doctor-report', date: today(), at: new Date().toISOString(), text: 'Conflict report shared with doctor' }); });
+    if (navigator.share) { try { await navigator.share({ title: 'MedPay - medicine review request', text }); } catch { /* cancelled */ } }
+    else { await navigator.clipboard?.writeText(text).catch(() => {}); toast('Report copied - paste it to your doctor (WhatsApp/SMS)'); }
+    closeSheet();
+  },
+  nutrient: (el) => nutrientSheet(el.dataset.id),
+  eat: (el) => {
+    const d = runDiet(state.profile, state.meds);
+    const f = d.foods[el.dataset.n][+el.dataset.i];
+    update((s) => { const day = (s.mealsLogged[today()] ||= {}); day[el.dataset.n] = (day[el.dataset.n] || 0) + (f.amount || 0); });
+    closeSheet(); toast(`${f.name} added to today`);
+  },
+  'ai-prompt': (el) => askHelper(el.dataset.text),
+  'ai-send': () => askHelper(document.getElementById('ai-text').value.trim()),
+  'ai-mic': async () => { try { toast('Listening...'); askHelper(await native.listen(lang())); } catch (e) { toast(`Voice unavailable: ${e.message}`); } },
+  'ai-approve': async (el) => {
+    const res = chat[+el.dataset.i];
+    const a = res.action;
+    if (a.type === 'goto') return go(a.route);
+    if (a.type === 'reminders') {
+      const ok = await native.askNotificationPermission();
+      await native.scheduleNativeReminders(buildSchedule(state.meds, state.profile));
+      res.done = ok ? '✓ Reminders set for every dose.' : '✓ Schedule saved. Allow notifications in Profile to get alerts.';
+    }
+    if (a.type === 'add') {
+      const med = getMedicine(a.medId);
+      update((s) => s.meds.push({ id: uid(), medId: med.id, name: med.generic.split(' (')[0], strength: med.strengths[0], times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'ai' }));
+      res.done = `✓ ${med.generic} added.`;
+    }
+    if (a.type === 'report') { await actions['send-doctor'](); res.done = '✓ Report prepared for your doctor.'; }
+    render();
+  },
+  'ai-decline': (el) => { chat[+el.dataset.i].done = 'Okay - nothing was changed.'; render(); },
+  notif: async () => {
+    const ok = await native.askNotificationPermission();
+    if (ok) { await native.notify('MedPay reminders are on', 'You will be reminded at each dose time.'); toast('Notifications enabled'); }
+    else toast('Notifications blocked - allow them in browser/phone settings');
+    render();
+  },
+  bio: () => enableBiometric().then(render),
+  'toggle-escalation': async () => {
+    if (!(await native.verifyBiometric(state.settings.biometric))) return toast('Biometric check failed');
+    update((s) => { s.settings.escalation = !s.settings.escalation; });
+  },
+  'edit-profile': async () => {
+    if (!(await native.verifyBiometric(state.settings.biometric))) return toast('Biometric check failed');
+    draft = { ...draft, ...state.profile }; go('setup');
+  },
+  reset: async () => {
+    if (!confirm('Reset MedPay and delete all data on this device?')) return;
+    reset(); chat = []; otpSent = false; go('login');
+  },
+  'share-summary': async () => {
+    const text = summaryText();
+    if (navigator.share) { try { await navigator.share({ title: 'MedPay health summary', text }); } catch { /* cancelled */ } }
+    else { await navigator.clipboard?.writeText(text).catch(() => {}); toast('Summary copied to clipboard'); }
+  },
+  'read-summary': () => native.speak(summaryText(), lang()),
+  'close-sheet': () => closeSheet(),
+};
+
+async function enableBiometric() {
+  try {
+    if (await native.biometricAvailable()) {
+      const cred = await native.enrollBiometric(state.profile?.name);
+      update((s) => { s.settings.biometric = cred; });
+      toast('Biometric lock enabled');
+    } else {
+      const pin = prompt('Fingerprint/Face ID is not available on this device. Set a 4-digit caregiver PIN instead:');
+      if (pin && /^\d{4}$/.test(pin)) { update((s) => { s.settings.biometric = { kind: 'pin', pin }; }); toast('Caregiver PIN set'); }
+    }
+  } catch (e) { toast(`Biometric setup cancelled (${e.name || e.message})`); }
+}
+
+function captureSetup() {
+  const v = (id) => document.getElementById(id)?.value;
+  if (!document.getElementById('f-name')) return;
+  Object.assign(draft, {
+    name: v('f-name'), age: v('f-age'), weight: v('f-weight'), allergies: v('f-allergy'),
+    meals: { breakfast: v('m-b'), lunch: v('m-l'), dinner: v('m-d') },
+    caregiver: { name: v('c-name'), relation: v('c-rel'), phone: v('c-phone') },
+  });
+}
+
+// per-screen wiring after render
+const after = {
+  login: () => {
+    document.querySelectorAll('.otp-d').forEach((inp, i, all) => inp.addEventListener('input', () => { if (inp.value && all[i + 1]) all[i + 1].focus(); }));
+  },
+  add: () => {
+    const inp = document.getElementById('a-name');
+    const q = new URLSearchParams(location.hash.split('?')[1] || '');
+    if (q.get('name')) { inp.value = q.get('name'); fillMedForm(findMedicine(inp.value)); }
+    inp.addEventListener('input', () => fillMedForm(findMedicine(inp.value)));
+  },
+  scan: async () => {
+    try { stopCamera = await native.openCamera(document.getElementById('cam')); }
+    catch { const m = document.getElementById('cam-msg'); if (m) m.textContent = 'Camera not available - tap Capture to use the demo match'; }
+  },
+  helper: () => {
+    document.getElementById('ai-text')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['ai-send'](); });
+  },
+  voice: () => {
+    document.getElementById('v-text')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['v-send'](); });
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  if (el.dataset.action === 'close-sheet' && e.target !== el && el.classList.contains('sheet-bg')) return;
+  const fn = actions[el.dataset.action];
+  if (fn) { e.preventDefault(); fn(el); }
+});
+
+// ------------------------------------------------------------------ reminder engine
+const fired = new Set(JSON.parse(sessionStorage.getItem('medpay.fired') || '[]'));
+function fireOnce(id, fn) { if (fired.has(id)) return; fired.add(id); sessionStorage.setItem('medpay.fired', JSON.stringify([...fired])); fn(); }
+
+function tick() {
+  if (!state.profile) return;
+  const date = today();
+  const hi = state.profile.language === 'hi';
+  todayStatus(state).forEach((d) => {
+    if (d.status === 'due') fireOnce(`${date}|${d.key}|due`, () => {
+      native.notify(`Time for ${d.name}`, `Take ${mealText(d.meal)}. Tap to mark as taken.`, d.key);
+      if (state.profile.mode === 'senior') native.speak(hi ? `${d.name} लेने का समय हो गया है` : `Time to take ${d.name}, ${mealText(d.meal)}.`, lang());
+    });
+    if (d.status === 'missed') fireOnce(`${date}|${d.key}|missed`, () => native.notify(`Missed dose: ${d.name}`, `It was due at ${fmt12(d.time)}.`, `${d.key}-m`));
+    if (d.status === 'missed' && d.critical && state.settings.escalation && d.lateBy >= state.settings.escalateAfter) {
+      fireOnce(`${date}|${d.key}|esc`, () => {
+        update((s) => { s.reports.push({ type: 'escalation', date, at: new Date().toISOString(), text: `Escalated to ${s.profile.caregiver?.name || 'caregiver'}: ${d.name} missed for over ${s.settings.escalateAfter} min` }); });
+        native.notify('Caregiver alerted', `${state.profile.caregiver?.name || 'Caregiver'} was told that ${d.name} was missed.`);
+      });
+    }
+  });
+  state.meds.filter((m) => m.stock !== undefined && m.stock / (m.times || 1) <= 5).forEach((m) => fireOnce(`${date}|refill|${m.id}`, () => native.notify(`Refill soon: ${m.name}`, `${m.stock} pills left.`)));
+}
+
+// ------------------------------------------------------------------ boot
+function setOffline() { document.getElementById('offline').classList.toggle('hidden', navigator.onLine); }
+window.addEventListener('online', setOffline);
+window.addEventListener('offline', setOffline);
+window.addEventListener('hashchange', render);
+subscribe(() => { if (!document.querySelector('.sheet') && !['setup', 'add', 'voice'].includes(route())) render(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+setOffline();
+render();
+tick();
+setInterval(tick, 30000);

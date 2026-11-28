@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d5fd6" />
+  <meta name="description" content="MedPay - medicine companion for the elderly: reminders, safety checks and diet chart." />
+  <title>MedPay - Family Health Passbook</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="offline" class="offline-banner hidden">Offline - your schedule and precautions still work. Changes will sync later.</div>
+  <div class="shell">
+    <main id="app"></main>
+    <nav id="nav" class="nav hidden"></nav>
+  </div>
+  <div id="overlay"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
