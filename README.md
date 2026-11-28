@@ -36,7 +36,8 @@ Inside the native shell, `www/js/native.js` switches to the Capacitor plugins (L
 | **Diet Chart Agent** | Daily nutrient targets (ICMR-NIN based), tap a nutrient → 3–4 Indian food options, flags food–drug clashes (grapefruit, potassium, vitamin K), meal plan | `agents/diet.js`, `data/foods.js` |
 | AI Helper | Goal in plain words → uses app tools → shows **why** → user approves | `agents/helper.js` |
 | Precautions | How to take, avoid, watch for, if missed — per medicine, with official source links | `data/medicines.js` |
-| Scanner / Voice | Camera viewfinder + match sheet; voice logging ("I took my sugar pill") in English/Hindi | `app.js` → `scan`, `voice` |
+| Scanner | On-device OCR of strip / prescription text (camera or photo upload) → brand, salt and strength matched to the medicine table; prescriptions add several medicines at once | `scanner.js`, `app.js` → `scan` |
+| Voice | Voice logging ("I took my sugar pill") in English/Hindi | `app.js` → `voice` |
 | Native | Notifications, biometric caregiver lock (WebAuthn / native), offline (service worker + local store), dark mode, large text | `native.js`, `sw.js` |
 | Caregiver portal | Adherence scorecard, 7-day streak, refill approval, escalation rule, live passbook feed, conflicts, alerts | `portal.html`, `js/portal.js` |
 
@@ -61,7 +62,7 @@ The local reference table (`www/js/data/medicines.js`, ~21 common elderly medici
 
 ## Known limits (hackathon build)
 
-- **Pill scanner match is simulated** — the camera works, but recognition picks from the user's list; the user can correct it. Plug in an OCR/vision model at `actions.capture` in `app.js`.
+- **Pill scanner reads printed text, not pill shapes.** `www/js/scanner.js` runs Tesseract.js OCR on the phone (no image is uploaded), then matches brand names, salt names and strengths against the medicine table, allowing for OCR typos. A prescription with several medicines lists them all to add. Loose pills with no printing can't be identified this way. The OCR engine (~4 MB) downloads from jsDelivr on the first scan and is cached for offline use after that.
 - **OTP is not sent by SMS** (fixed demo code).
 - **Sync is local**: the portal shares the browser's storage. Replace `save()` in `store.js` with an API call for real sync.
 - Agents are deterministic rule engines over the local table (they work offline). An LLM can be added behind `interpret()` in `helper.js` for free-form language.

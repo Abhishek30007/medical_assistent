@@ -5,6 +5,7 @@ import { runDiet } from './agents/diet.js';
 import { interpret } from './agents/helper.js';
 import { buildSchedule, todayStatus, fmt12, today, defaultSlots, slotLabel } from './schedule.js';
 import * as native from './native.js';
+import * as scanner from './scanner.js';
 import { esc, icon, toast, sheet, closeSheet } from './ui.js';
 
 const app = document.getElementById('app');
@@ -283,25 +284,79 @@ function conflictSheet(c, r) {
 function scan() {
   return `
   ${header('Scan pill, strip or Rx')}
-  <div class="viewfinder"><video id="cam" playsinline muted></video><div class="corners"></div><span class="hint">Align pill, strip, or Rx</span><span id="cam-msg" class="small" style="position:absolute;top:16px"></span></div>
-  <button class="btn block" style="margin-top:14px" data-action="capture">${icon('camera')} Capture</button>
-  <p class="small muted center">Hackathon build: the vision match is simulated - pick the correct medicine if it is wrong.</p>`;
+  <div class="viewfinder"><video id="cam" playsinline muted></video><div class="corners"></div><span class="hint">Align the name &amp; strength on the strip or Rx inside the frame</span><span id="cam-msg" class="small" style="position:absolute;top:16px;left:16px;right:16px;text-align:center"></span></div>
+  <p id="scan-status" class="small muted center" role="status" aria-live="polite" style="min-height:1.4em"></p>
+  <div class="btn-row"><button class="btn" data-action="capture" id="cap-btn">${icon('camera')} Capture</button>
+  <label class="btn ghost" style="margin:0">${icon('doc')} Upload photo<input id="scan-file" type="file" accept="image/*" capture="environment" class="hidden" /></label></div>
+  <p class="small muted center">Text is read on your phone - the photo is not uploaded anywhere. Works best in good light with the name in focus.</p>`;
 }
 
+const unitOf = (med) => (med.doseUnit === 'mcg' ? 'mcg' : 'mg');
+
 function scanSheet() {
-  const guess = scanResult;
+  const { matches, text } = scanResult;
+  const ocrBox = `<details style="margin-top:12px"><summary class="small muted">Text the scanner read</summary><pre class="small" style="white-space:pre-wrap;background:var(--surface-2);padding:10px;border-radius:10px;max-height:160px;overflow:auto">${esc(text.trim() || '(no text found)')}</pre></details>`;
+  const picker = (sel) => `<label for="scan-fix">${sel ? 'Not right? Choose the medicine' : 'Choose the medicine yourself'}</label>
+    <select id="scan-fix">${MEDICINES.map((m) => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.generic)} (${esc(m.brands[0])})</option>`).join('')}</select>`;
+
+  if (!matches.length) {
+    sheet(`<span class="pill warn">No medicine name recognised</span>
+      <h2>Could not read the label</h2>
+      <p class="muted">Hold the strip flat, in good light, with the brand name and strength inside the frame - then try again.</p>
+      ${picker('')}
+      <div class="stack" style="margin-top:16px"><button class="btn block" data-action="close-sheet">Try again</button><button class="btn ghost block" data-action="scan-add">Add selected medicine</button></div>${ocrBox}`);
+    return;
+  }
+
+  if (matches.length > 1) {
+    sheet(`<span class="pill info">Prescription scan • ${matches.length} medicines found</span>
+      <h2>Which ones should be added?</h2>
+      <div class="stack">${matches.map((m, i) => {
+        const med = getMedicine(m.medId);
+        const have = state.meds.some((e) => e.medId === m.medId);
+        return `<label class="card row" style="margin:0;font-weight:400;cursor:pointer"><input type="checkbox" class="rx-pick" data-i="${i}" ${have ? '' : 'checked'} style="width:24px;min-height:24px" />
+          <span class="grow"><b>${esc(med.generic)} ${m.strength}${unitOf(med)}</b> <span class="pill ${m.confidence >= 80 ? 'good' : 'warn'}">${m.confidence}%</span><br>
+          <span class="small muted">Read as "${esc(m.found)}"${m.strengthFound ? '' : ' · strength not found, check it'}${have ? ' · already in your list' : ''}</span></span></label>`;
+      }).join('')}</div>
+      <button class="btn block" style="margin-top:16px" data-action="scan-add-all">Check & add selected</button>${ocrBox}`);
+    return;
+  }
+
+  const guess = matches[0];
   const med = getMedicine(guess.medId);
   const inList = state.meds.find((m) => m.medId === med.id);
   sheet(`
-    <span class="pill info">AI Vision Match • ${guess.confidence}% Confidence</span>
-    <h2 style="font-size:1.5em">${esc(med.generic)} ${guess.strength}${med.doseUnit === 'mcg' ? 'mcg' : 'mg'}</h2>
+    <span class="pill ${guess.confidence >= 80 ? 'info' : 'warn'}">Label Match • ${guess.confidence}% Confidence</span>
+    <h2 style="font-size:1.5em">${esc(med.generic)} ${guess.strength}${unitOf(med)}</h2>
+    <p class="small muted" style="margin-top:-6px">Read "${esc(guess.found)}" (${guess.kind === 'brand' ? 'brand name' : 'salt name'})${guess.strengthFound ? '' : ' · strength not printed clearly - please check'}</p>
     <div class="chips"><span class="pill info">${esc(mealText(med.meal))}</span>${med.precautions.avoid[0] ? `<span class="pill warn">Avoid: ${esc(med.precautions.avoid[0].split(' (')[0])}</span>` : ''}</div>
-    <label for="scan-fix">Not right? Choose the medicine</label>
-    <select id="scan-fix">${MEDICINES.map((m) => `<option value="${m.id}" ${m.id === med.id ? 'selected' : ''}>${esc(m.generic)} (${esc(m.brands[0])})</option>`).join('')}</select>
+    ${picker(med.id)}
     <div class="stack" style="margin-top:16px">
       ${inList ? `<button class="btn block" data-action="scan-log" data-id="${inList.id}">Log Dose Taken Now</button>` : ''}
       <button class="btn ${inList ? 'ghost' : ''} block" data-action="scan-add">Add to Daily Schedule</button>
-    </div>`);
+    </div>${ocrBox}`);
+}
+
+async function runScan(source, crop) {
+  const status = document.getElementById('scan-status');
+  const btn = document.getElementById('cap-btn');
+  const say = (t) => { if (status) status.textContent = t; };
+  try {
+    if (btn) btn.disabled = true;
+    say('Reading the label...');
+    const canvas = scanner.prepare(source, crop);
+    const { text } = await scanner.readText(canvas, (m) => {
+      if (m.status === 'recognizing text') say(`Reading the label... ${Math.round(m.progress * 100)}%`);
+      else if (/loading|initializ/.test(m.status)) say('Getting the text reader ready (first time only)...');
+    });
+    scanResult = { text, matches: scanner.matchText(text) };
+    say(scanResult.matches.length ? '' : 'No medicine name found - try again');
+    scanSheet();
+  } catch (e) {
+    say(e.message || 'Scan failed - try again');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 // ------------------------------------------------------------------ voice
@@ -603,13 +658,9 @@ const actions = {
     });
   },
   capture: () => {
-    // Simulated vision match: prefer a medicine already in the list (re-scan to log), else a common one.
-    const pool = state.meds.length ? state.meds.map((m) => m.medId).filter((id) => getMedicine(id)) : ['metformin'];
-    const medId = pool[Math.floor(Math.random() * pool.length)] || 'metformin';
-    const med = getMedicine(medId);
-    const entry = state.meds.find((m) => m.medId === medId);
-    scanResult = { medId, strength: entry?.strength || med.strengths[0], confidence: 92 + Math.floor(Math.random() * 8) };
-    scanSheet();
+    const video = document.getElementById('cam');
+    if (!video?.videoWidth) return toast('Camera is not on - use "Upload photo" instead');
+    runScan(video, { x: 0.1, y: 0.12, w: 0.8, h: 0.76 }); // the framed area, with a little margin
   },
   'scan-log': (el) => {
     const dose = todayStatus(state).find((d) => d.entryId === el.dataset.id && !['taken'].includes(d.status));
@@ -620,7 +671,22 @@ const actions = {
     const id = document.getElementById('scan-fix').value;
     const med = getMedicine(id);
     closeSheet();
-    addMedicine({ id: uid(), medId: id, name: med.generic.split(' (')[0], strength: id === scanResult.medId ? scanResult.strength : med.strengths[0], times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'scanner' });
+    const hit = scanResult?.matches.find((m) => m.medId === id);
+    addMedicine({ id: uid(), medId: id, name: med.generic.split(' (')[0], strength: hit ? hit.strength : med.strengths[0], times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'scanner' });
+  },
+  'scan-add-all': () => {
+    const picks = [...document.querySelectorAll('.rx-pick:checked')].map((c) => scanResult.matches[+c.dataset.i]);
+    if (!picks.length) return toast('Select at least one medicine');
+    closeSheet();
+    const ids = picks.map(() => uid());
+    update((s) => picks.forEach((m, i) => {
+      const med = getMedicine(m.medId);
+      s.meds.push({ id: ids[i], medId: m.medId, name: med.generic.split(' (')[0], strength: m.strength, times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'rx-scan' });
+    }));
+    const fresh = validation().conflicts.find((c) => ids.includes(c.a) || ids.includes(c.b));
+    if (fresh) conflictSheet(fresh);
+    else { toast(`${picks.length} medicine(s) added from the prescription`); go('vault'); }
+    native.scheduleNativeReminders(buildSchedule(state.meds, state.profile));
   },
   listen: async () => {
     const status = document.getElementById('v-status');
@@ -733,8 +799,18 @@ const after = {
     inp.addEventListener('input', () => fillMedForm(findMedicine(inp.value)));
   },
   scan: async () => {
+    document.getElementById('scan-file').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(img.src); runScan(img); };
+      img.onerror = () => toast('Could not open that image');
+      img.src = URL.createObjectURL(file);
+      e.target.value = '';
+    });
+    scanner.warmUp().catch(() => {}); // start loading the text reader while the camera opens
     try { stopCamera = await native.openCamera(document.getElementById('cam')); }
-    catch { const m = document.getElementById('cam-msg'); if (m) m.textContent = 'Camera not available - tap Capture to use the demo match'; }
+    catch { const m = document.getElementById('cam-msg'); if (m) m.textContent = 'Camera not available - use "Upload photo"'; }
   },
   helper: () => {
     document.getElementById('ai-text')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['ai-send'](); });
@@ -781,7 +857,7 @@ function setOffline() { document.getElementById('offline').classList.toggle('hid
 window.addEventListener('online', setOffline);
 window.addEventListener('offline', setOffline);
 window.addEventListener('hashchange', render);
-subscribe(() => { if (!document.querySelector('.sheet') && !['setup', 'add', 'voice'].includes(route())) render(); });
+subscribe(() => { if (!document.querySelector('.sheet') && !['setup', 'add', 'voice', 'scan'].includes(route())) render(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 setOffline();
 render();

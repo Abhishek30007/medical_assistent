@@ -1,9 +1,10 @@
 // Offline cache: app shell + data are cached so the schedule, precautions and
 // diet chart work with no internet.
-const CACHE = 'medpay-v1';
+const CACHE = 'medpay-v2';
+const OCR_CACHE = 'medpay-ocr-v1'; // text-reader engine + English language data from the CDN
 const ASSETS = [
   './', './index.html', './portal.html', './styles.css', './manifest.json', './icons/icon.svg',
-  './js/app.js', './js/portal.js', './js/store.js', './js/schedule.js', './js/native.js', './js/ui.js',
+  './js/app.js', './js/portal.js', './js/scanner.js', './js/store.js', './js/schedule.js', './js/native.js', './js/ui.js',
   './js/data/medicines.js', './js/data/foods.js',
   './js/agents/validation.js', './js/agents/diet.js', './js/agents/helper.js',
 ];
@@ -13,12 +14,18 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== OCR_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // Network first (fresh code while developing), cache fallback when offline.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  // OCR engine files are versioned on the CDN: cache-first so scanning works offline after the first use.
+  if (e.request.method === 'GET' && url.hostname === 'cdn.jsdelivr.net' && /tesseract/.test(url.pathname)) {
+    e.respondWith(caches.open(OCR_CACHE).then((c) => c.match(e.request).then((hit) => hit || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+    return;
+  }
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; })
