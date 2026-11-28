@@ -4,6 +4,14 @@ A hybrid mobile app (Capacitor native shell + web screens) that turns an elderly
 
 > MedPay helps people remember and understand their medicines. It never tells anyone to start, stop or change a medicine — conflicts are routed to a doctor or pharmacist.
 
+## Try it
+
+- **Web app:** https://abhishek30007.github.io/medical_assistent/
+- **Caregiver portal:** https://abhishek30007.github.io/medical_assistent/portal.html
+- **Android APK:** https://github.com/Abhishek30007/medical_assistent/releases/latest/download/MedPay.apk
+
+Both are rebuilt automatically on every push to `main`.
+
 ## Run it
 
 ```bash
