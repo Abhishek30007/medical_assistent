@@ -16,6 +16,8 @@ let otpSent = false;
 let chat = [];
 let stopCamera = null;
 let scanResult = null;
+let locked = !!(state.profile && state.settings.lockOnOpen && state.settings.biometric);
+let hiddenAt = Date.now();
 
 const route = () => (location.hash.replace('#', '') || 'home').split('?')[0];
 const go = (r) => { if (location.hash === `#${r}`) render(); else location.hash = r; };
@@ -29,6 +31,16 @@ function render() {
   document.documentElement.dataset.theme = state.settings.theme;
   document.documentElement.dataset.mode = state.profile?.mode || draft.mode;
   let r = route();
+  if (locked && state.profile) {
+    nav.classList.add('hidden');
+    app.innerHTML = `<section class="screen center" style="padding-top:18vh">
+      <img class="logo" src="icons/icon.svg" alt="" />
+      <h1>MedPay is locked</h1>
+      <p class="muted">${esc(state.profile.name.split(' ')[0])}'s health data is protected by the caregiver lock.</p>
+      <button class="btn block" style="margin-top:24px" data-action="unlock">${icon('finger')} Unlock with ${state.settings.biometric?.kind === 'pin' ? 'PIN' : 'fingerprint / Face ID'}</button>
+    </section>`;
+    return;
+  }
   if (!state.profile && !ONBOARD.includes(r)) { r = 'login'; history.replaceState(null, '', '#login'); }
   const screens = { login, mode, setup, home, vault, add, scan, voice, interactions, diet, helper, profile: profileView, summary };
   app.innerHTML = `<section class="screen">${(screens[r] || home)()}</section>`;
@@ -262,7 +274,7 @@ function addMedicine(entry) {
     toast(`${entry.name} added · evidence score ${r.score ?? '?'}%`);
     go('vault');
   }
-  native.scheduleNativeReminders(buildSchedule(state.meds, state.profile));
+  syncReminders();
 }
 
 function conflictSheet(c, r) {
@@ -495,7 +507,9 @@ function profileView() {
     <div class="row between"><span>Dark theme</span>${sw(state.settings.theme === 'dark', 'theme')}</div>
     <div class="row between" style="margin-top:14px"><span>Senior Mode (large text, voice)</span>${sw(p.mode === 'senior', 'toggle-senior')}</div>
     <div class="row between" style="margin-top:14px"><span>Reminder notifications</span><button class="btn sm ghost" data-action="notif">${'Notification' in window && Notification.permission === 'granted' ? 'Test' : 'Enable'}</button></div>
-    <div class="row between" style="margin-top:14px"><span>Biometric caregiver lock</span><button class="btn sm ghost" data-action="bio">${state.settings.biometric ? 'Active ✓' : 'Enable'}</button></div>
+    <div class="row between" style="margin-top:14px"><span>Biometric caregiver lock<br><span class="small muted">Needed to remove medicines, edit the profile or change safety rules</span></span><button class="btn sm ghost" data-action="bio">${state.settings.biometric ? 'Active ✓' : 'Enable'}</button></div>
+    <div class="row between" style="margin-top:14px"><span>Lock app when opened<br><span class="small muted">Ask for fingerprint / PIN every time MedPay opens</span></span>${sw(!!state.settings.lockOnOpen, 'toggle-lock')}</div>
+    <div class="row between" style="margin-top:14px"><span>Offline mode<br><span class="small muted">${native.isNative() ? 'Built in - the app runs fully from the phone' : 'Schedule, precautions and diet work without internet'}</span></span><span class="pill ${navigator.onLine ? 'good' : 'warn'}">${navigator.onLine ? 'Online' : 'Offline now'}</span></div>
   </div>
   <h2>Caregiver safety rules ${state.settings.biometric ? icon('shield', 18) : ''}</h2>
   <div class="card">
@@ -686,7 +700,7 @@ const actions = {
     const fresh = validation().conflicts.find((c) => ids.includes(c.a) || ids.includes(c.b));
     if (fresh) conflictSheet(fresh);
     else { toast(`${picks.length} medicine(s) added from the prescription`); go('vault'); }
-    native.scheduleNativeReminders(buildSchedule(state.meds, state.profile));
+    syncReminders();
   },
   listen: async () => {
     const status = document.getElementById('v-status');
@@ -724,7 +738,7 @@ const actions = {
     if (a.type === 'goto') return go(a.route);
     if (a.type === 'reminders') {
       const ok = await native.askNotificationPermission();
-      await native.scheduleNativeReminders(buildSchedule(state.meds, state.profile));
+      await syncReminders();
       res.done = ok ? '✓ Reminders set for every dose.' : '✓ Schedule saved. Allow notifications in Profile to get alerts.';
     }
     if (a.type === 'add') {
@@ -743,6 +757,16 @@ const actions = {
     render();
   },
   bio: () => enableBiometric().then(render),
+  unlock: async () => {
+    if (await native.verifyBiometric(state.settings.biometric)) { locked = false; render(); }
+    else toast('Could not verify - try again');
+  },
+  'toggle-lock': async () => {
+    if (!state.settings.biometric) { await enableBiometric(); if (!state.settings.biometric) return; }
+    if (state.settings.lockOnOpen && !(await native.verifyBiometric(state.settings.biometric))) return toast('Biometric check failed');
+    update((s) => { s.settings.lockOnOpen = !s.settings.lockOnOpen; });
+    toast(state.settings.lockOnOpen ? 'MedPay will ask to unlock when opened' : 'App lock turned off');
+  },
   'toggle-escalation': async () => {
     if (!(await native.verifyBiometric(state.settings.biometric))) return toast('Biometric check failed');
     update((s) => { s.settings.escalation = !s.settings.escalation; });
@@ -838,7 +862,8 @@ function tick() {
   const hi = state.profile.language === 'hi';
   todayStatus(state).forEach((d) => {
     if (d.status === 'due') fireOnce(`${date}|${d.key}|due`, () => {
-      native.notify(`Time for ${d.name}`, `Take ${mealText(d.meal)}. Tap to mark as taken.`, d.key);
+      // On the phone the OS already shows the scheduled reminder; avoid a duplicate.
+      if (!native.isNative()) native.notify(`Time for ${d.name}`, `Take ${mealText(d.meal)}. Tap to mark as taken.`, d.key);
       if (state.profile.mode === 'senior') native.speak(hi ? `${d.name} लेने का समय हो गया है` : `Time to take ${d.name}, ${mealText(d.meal)}.`, lang());
     });
     if (d.status === 'missed') fireOnce(`${date}|${d.key}|missed`, () => native.notify(`Missed dose: ${d.name}`, `It was due at ${fmt12(d.time)}.`, `${d.key}-m`));
@@ -857,9 +882,36 @@ function setOffline() { document.getElementById('offline').classList.toggle('hid
 window.addEventListener('online', setOffline);
 window.addEventListener('offline', setOffline);
 window.addEventListener('hashchange', render);
-subscribe(() => { if (!document.querySelector('.sheet') && !['setup', 'add', 'voice', 'scan'].includes(route())) render(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Phone reminders: re-schedule whenever medicines, meal times or the profile change.
+let reminderSig = '';
+let reminderTimer;
+function syncReminders() {
+  if (!native.isNative() || !state.profile) return;
+  const doses = buildSchedule(state.meds, state.profile).map((d) => ({ ...d, mealText: `Take ${mealText(d.meal)}.` }));
+  const sig = JSON.stringify(doses.map((d) => [d.key, d.time, d.name]));
+  if (sig === reminderSig) return;
+  reminderSig = sig;
+  clearTimeout(reminderTimer);
+  reminderTimer = setTimeout(() => native.scheduleNativeReminders(doses).catch(() => { reminderSig = ''; }), 300);
+}
+
+subscribe(() => {
+  syncReminders();
+  if (locked) return;
+  if (!document.querySelector('.sheet') && !['setup', 'add', 'voice', 'scan'].includes(route())) render();
+});
+if ('serviceWorker' in navigator && !native.isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
 setOffline();
+if (native.isNative()) {
+  native.initNativeNotifications(() => go('home'));
+  if (state.profile) native.askNotificationPermission().then(syncReminders);
+}
+// Lock again when the app comes back from the background (caregiver lock).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+  else if (state.settings.lockOnOpen && state.settings.biometric && Date.now() - hiddenAt > 60000) { locked = true; render(); }
+});
 render();
 tick();
 setInterval(tick, 30000);

@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Bundle OCR engine for offline scanning
+        run: npm run vendor:ocr
+
       - name: Create Android project
         run: npx cap add android
 

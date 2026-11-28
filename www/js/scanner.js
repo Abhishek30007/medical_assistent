@@ -6,8 +6,15 @@
 
 import { MEDICINES } from './data/medicines.js';
 
-const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+const CDN_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+// The APK build copies the engine + English data into www/vendor/tesseract (scripts/vendor-ocr.js),
+// so scanning works offline on the phone. The web build falls back to the CDN.
+const LOCAL = new URL('../vendor/tesseract/', import.meta.url).href;
 let workerPromise = null;
+
+async function hasLocalEngine() {
+  try { const r = await fetch(`${LOCAL}tesseract.min.js`, { method: 'HEAD' }); return r.ok; } catch { return false; }
+}
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -23,9 +30,11 @@ function loadScript(src) {
 export function warmUp(onProgress) {
   if (!workerPromise) {
     workerPromise = (async () => {
-      await loadScript(TESSERACT_URL);
+      const local = await hasLocalEngine();
+      await loadScript(local ? `${LOCAL}tesseract.min.js` : CDN_URL);
       const w = await window.Tesseract.createWorker('eng', 1, {
         logger: (m) => onProgress?.(m),
+        ...(local ? { workerPath: `${LOCAL}worker.min.js`, corePath: `${LOCAL}core`, langPath: `${LOCAL}lang`, workerBlobURL: false } : {}),
       });
       await w.setParameters({ tessedit_pageseg_mode: '11' }); // sparse text: labels are scattered on strips
       return w;

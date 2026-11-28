@@ -3,7 +3,13 @@
 
 const Cap = () => window.Capacitor;
 const isNative = () => !!Cap()?.isNativePlatform?.();
-const plugin = (name) => Cap()?.Plugins?.[name];
+const pluginCache = {};
+// Native plugins are reachable through the bridge's Plugins map; registerPlugin covers newer runtimes.
+const plugin = (name) => {
+  if (!isNative()) return null;
+  if (!pluginCache[name]) pluginCache[name] = Cap().Plugins?.[name] || Cap().registerPlugin?.(name) || null;
+  return pluginCache[name];
+};
 
 // ---------- Notifications ----------
 export async function askNotificationPermission() {
@@ -18,7 +24,7 @@ export async function askNotificationPermission() {
 
 export async function notify(title, body, tag) {
   if (isNative() && plugin('LocalNotifications')) {
-    await plugin('LocalNotifications').schedule({ notifications: [{ id: Math.floor(Math.random() * 1e6), title, body }] });
+    await plugin('LocalNotifications').schedule({ notifications: [{ id: Math.floor(Math.random() * 1e6), title, body, channelId: 'doses' }] });
     return true;
   }
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
@@ -35,14 +41,25 @@ export async function scheduleNativeReminders(doses) {
   const pending = await LN.getPending();
   if (pending.notifications?.length) await LN.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
   const now = new Date();
+  // One daily repeating reminder per dose, firing even when the app is closed or the phone is idle.
   const notifications = doses.map((d, i) => {
     const [h, m] = d.time.split(':').map(Number);
-    const at = new Date(now); at.setHours(h, m, 0, 0);
-    if (at < now) at.setDate(at.getDate() + 1);
-    return { id: 1000 + i, title: `Time for ${d.name}`, body: 'Tap to mark as taken', schedule: { at, repeats: true, every: 'day' } };
+    return {
+      id: 1000 + i, title: `Time for ${d.name}`, body: `${d.mealText || ''} Tap to open MedPay and mark it taken.`.trim(),
+      schedule: { on: { hour: h, minute: m }, repeats: true, allowWhileIdle: true },
+      extra: { key: d.key }, channelId: 'doses',
+    };
   });
-  await LN.schedule({ notifications });
+  if (notifications.length) await LN.schedule({ notifications });
   return true;
+}
+
+// Sets up the Android notification channel and opens the Home screen when a reminder is tapped.
+export async function initNativeNotifications(onTap) {
+  const LN = plugin('LocalNotifications');
+  if (!isNative() || !LN) return;
+  try { await LN.createChannel({ id: 'doses', name: 'Medicine reminders', description: 'Dose, missed-dose and refill alerts', importance: 5, vibration: true, visibility: 1 }); } catch { /* iOS has no channels */ }
+  LN.addListener?.('localNotificationActionPerformed', (e) => onTap?.(e.notification?.extra?.key));
 }
 
 // ---------- Biometrics (caregiver lock) ----------
@@ -50,7 +67,9 @@ const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 export async function biometricAvailable() {
-  if (isNative() && plugin('NativeBiometric')) return true;
+  if (isNative() && plugin('NativeBiometric')) {
+    try { const r = await plugin('NativeBiometric').isAvailable(); return !!r?.isAvailable; } catch { return false; }
+  }
   return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.().catch(() => false));
 }
 

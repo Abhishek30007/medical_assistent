@@ -38,7 +38,9 @@ Inside the native shell, `www/js/native.js` switches to the Capacitor plugins (L
 | Precautions | How to take, avoid, watch for, if missed — per medicine, with official source links | `data/medicines.js` |
 | Scanner | On-device OCR of strip / prescription text (camera or photo upload) → brand, salt and strength matched to the medicine table; prescriptions add several medicines at once | `scanner.js`, `app.js` → `scan` |
 | Voice | Voice logging ("I took my sugar pill") in English/Hindi | `app.js` → `voice` |
-| Native | Notifications, biometric caregiver lock (WebAuthn / native), offline (service worker + local store), dark mode, large text | `native.js`, `sw.js` |
+| Notifications | On the phone: daily OS reminders for every dose (fire even when the app is closed), re-scheduled whenever medicines or meal times change; tapping one opens Home. In the browser: web notifications while the app is open. Missed-dose, refill and caregiver-escalation alerts | `native.js`, `app.js` → `syncReminders`, `tick` |
+| Biometric caregiver lock | Fingerprint / Face ID (native plugin on the phone, WebAuthn in the browser, 4-digit PIN fallback). Needed to remove medicines, edit the profile or change safety rules; optional "Lock app when opened" (also re-locks after 1 min in the background) | `native.js`, `app.js` → `unlock` |
+| Offline | Phone: the whole app, including the OCR engine and English data, is inside the APK. Browser: service worker + local store | `sw.js`, `scripts/vendor-ocr.js` |
 | Caregiver portal | Adherence scorecard, 7-day streak, refill approval, escalation rule, live passbook feed, conflicts, alerts | `portal.html`, `js/portal.js` |
 
 ### Evidence score
