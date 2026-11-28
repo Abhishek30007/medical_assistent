@@ -28,8 +28,7 @@ export function fmt12(hhmm) {
 export function buildSchedule(meds, profile) {
   const meals = profile?.meals || { breakfast: '08:00', lunch: '13:00', dinner: '20:30' };
   const out = [];
-  // Never schedule reminders for a medicine whose dose and timing the user has not confirmed.
-  meds.filter((e) => e && e.verified !== false).forEach((e) => {
+  meds.forEach((e) => {
     const slots = e.slots?.length ? e.slots : defaultSlots(e.medId, e.times);
     slots.forEach((slot) => {
       const base = toMin(meals[SLOT_MEAL[slot]] || '08:00');

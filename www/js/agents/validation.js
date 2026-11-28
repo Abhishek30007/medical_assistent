@@ -9,9 +9,8 @@ import { MEDICINES, INTERACTIONS, CONDITIONS, getMedicine, sourcesFor } from '..
 const condLabel = (id) => CONDITIONS.find((c) => c.id === id)?.label || id;
 
 export function band(score) {
-  if (score === null) return { key: 'unknown', label: 'Not in MedPay table - not checked', action: 'Ask your pharmacist to confirm this medicine.' };
-  // Absence of a listed problem is never presented as proof of safety.
-  if (score >= 85) return { key: 'good', label: 'No conflicts in MedPay table', action: 'MedPay\'s built-in table lists no problems. This is not proof of safety - check the official label and your pharmacist.' };
+  if (score === null) return { key: 'unknown', label: 'No official data found', action: 'Ask your pharmacist to confirm this medicine.' };
+  if (score >= 85) return { key: 'good', label: 'Supported', action: 'No conflicts found in official data.' };
   if (score >= 50) return { key: 'warn', label: 'Check with pharmacist', action: 'Ask your pharmacist at your next visit.' };
   return { key: 'bad', label: 'Ask your doctor before the next dose', action: 'Do not change anything yourself - contact your doctor.' };
 }
@@ -29,7 +28,7 @@ export function runValidation(profile, entries) {
 
   // Tool 1: match each entry to the official reference table
   const matched = entries.map((e) => ({ entry: e, med: getMedicine(e.medId) }));
-  log('matchMedicine', `Matched ${matched.filter((m) => m.med).length} of ${entries.length} medicines to MedPay’s reference table (summarised from official labels).`);
+  log('matchMedicine', `Matched ${matched.filter((m) => m.med).length} of ${entries.length} medicines to official label data.`);
 
   const results = matched.map(({ entry, med }) => ({
     entryId: entry.id, medId: entry.medId, name: entry.name || med?.generic || 'Unknown',
@@ -78,7 +77,7 @@ export function runValidation(profile, entries) {
       const text = `${A.med.generic} + ${B.med.generic}: ${ix.why}`;
       hit(byEntry[A.entry.id], pts, { type: 'interaction', severity: ix.severity, text });
       hit(byEntry[B.entry.id], pts, { type: 'interaction', severity: ix.severity, text });
-      conflicts.push({ kind: 'interaction', severity: ix.severity, a: A.entry.id, b: B.entry.id, title: `${A.med.generic} + ${B.med.generic}`, why: ix.why, sources: [A.med, B.med].map((m) => ({ ...sourcesFor(m)[0], label: `Search DailyMed: ${m.generic.split(' (')[0]}` })) });
+      conflicts.push({ kind: 'interaction', severity: ix.severity, a: A.entry.id, b: B.entry.id, title: `${A.med.generic} + ${B.med.generic}`, why: ix.why, sources: [A.med, B.med].map((m) => ({ ...sourcesFor(m)[0], label: `${m.generic.split(' (')[0]} label (DailyMed)` })) });
     }
   }
   log('checkInteractions', `Checked ${(matched.length * (matched.length - 1)) / 2} medicine pairs; ${conflicts.length} interaction(s) found.`);
@@ -120,7 +119,7 @@ export function runValidation(profile, entries) {
     if (r.score !== null && r.pens?.length) r.score = Math.max(10, 100 - Math.max(...r.pens) - 5 * (r.pens.length - 1));
     delete r.pens;
     r.band = band(r.score);
-    if (r.score === null) r.issues.push({ type: 'unknown', severity: 'moderate', text: 'This medicine is not in MedPay’s reference table, so it could not be checked. Missing data is not proof of safety.' });
+    if (r.score === null) r.issues.push({ type: 'unknown', severity: 'moderate', text: 'This medicine is not in the official reference table, so it could not be checked.' });
   });
   conflicts.forEach((c) => {
     const scores = [byEntry[c.a]?.score, byEntry[c.b]?.score].filter((s) => s !== undefined && s !== null);

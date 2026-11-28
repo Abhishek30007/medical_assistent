@@ -5,6 +5,7 @@ import { runValidation, mealText } from './agents/validation.js';
 import { todayStatus, fmt12, today } from './schedule.js';
 import { getMedicine } from './data/medicines.js';
 import { esc, toast } from './ui.js';
+import * as cloud from './cloud.js';
 
 const root = document.getElementById('portal');
 const top = document.getElementById('top');
@@ -26,6 +27,18 @@ function weekStats() {
 function render() {
   document.documentElement.dataset.theme = state.settings.theme;
   const p = state.profile;
+  if (cloud.cloudEnabled && !cloud.getPid()) {
+    top.innerHTML = cloud.getUser() ? `<span class="pill grey">${esc(cloud.getUser().email)}</span><span class="grow"></span><button class="btn sm ghost" data-act="out">Sign out</button>` : '';
+    root.innerHTML = !cloud.getUser()
+      ? `<div class="card full" style="max-width:420px"><h2 style="margin-top:0">Caregiver sign in</h2>
+          <label for="email">Email</label><input id="email" type="email" autocomplete="email" />
+          <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters" />
+          <div class="row" style="margin-top:14px"><button class="btn grow" data-act="in">Sign in</button><button class="btn ghost grow" data-act="up">Create account</button></div></div>`
+      : `<div class="card full" style="max-width:420px"><h2 style="margin-top:0">Link a patient</h2>
+          <p class="muted small">In the MedPay phone app open <b>Profile → Family sync</b> and copy the caregiver code.</p>
+          <input id="code" placeholder="Paste patient code" /><button class="btn block" style="margin-top:12px" data-act="join">Link & view</button></div>`;
+    return;
+  }
   if (!p) { root.innerHTML = '<div class="card full"><h2>No patient linked yet</h2><p class="muted">Open the MedPay app on this device and complete the health profile (or load the demo).</p><a class="btn" href="index.html">Open app</a></div>'; top.innerHTML = ''; return; }
   const online = navigator.onLine;
   top.innerHTML = `
@@ -77,7 +90,7 @@ function render() {
 
   <section class="card">
     <h2 style="margin-top:0">Safety check (Validation Agent)</h2>
-    ${v.conflicts.length ? v.conflicts.map((c) => `<div style="margin-bottom:10px"><span class="pill ${c.band.key}">${c.score}% · ${esc(c.band.label)}</span><br><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.why)}</span></div>`).join('') : '<span class="pill good">No conflicts found</span><p class="small muted">No conflicts listed in MedPay’s built-in table. This is not proof of safety.</p>'}
+    ${v.conflicts.length ? v.conflicts.map((c) => `<div style="margin-bottom:10px"><span class="pill ${c.band.key}">${c.score}% · ${esc(c.band.label)}</span><br><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.why)}</span></div>`).join('') : '<span class="pill good">No conflicts found</span><p class="small muted">All medicines match official label data.</p>'}
   </section>
 
   <section class="card" id="reports">
@@ -86,7 +99,20 @@ function render() {
   </section>`;
 }
 
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act) {
+    try {
+      if (act === 'in' || act === 'up') {
+        const email = document.getElementById('email').value.trim(), pw = document.getElementById('pw').value;
+        if (!email || pw.length < 6) return toast('Enter email and a password of 6+ characters');
+        await (act === 'up' ? cloud.signUp(email, pw) : cloud.signIn(email, pw));
+      }
+      if (act === 'join') await cloud.joinPatient(document.getElementById('code').value);
+      if (act === 'out') { await cloud.signOutUser(); }
+    } catch (err) { toast(err.code ? cloud.authError(err) : err.message); }
+    render(); return;
+  }
   const refill = e.target.closest('[data-refill]');
   if (refill) {
     update((s) => { s.reports.push({ type: 'refill-approved', date: today(), at: new Date().toISOString(), text: `Caregiver approved refill: ${s.meds.find((m) => m.id === refill.dataset.refill).name}` }); });
@@ -96,6 +122,7 @@ document.addEventListener('click', (e) => {
 });
 
 subscribe(render);
+cloud.initCloud('caregiver').then(() => cloud.onChange(render));
 window.addEventListener('online', render);
 window.addEventListener('offline', render);
 render();

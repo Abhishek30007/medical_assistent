@@ -23,10 +23,16 @@ function load() {
   try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return blank(); }
 }
 
-export function save() {
+let syncHook = null;
+export function setSyncHook(fn) { syncHook = fn; }
+function persist() {
   localStorage.setItem(KEY, JSON.stringify(state));
   listeners.forEach((fn) => fn(state));
 }
+// Local change: save, notify the UI, and mirror to the cloud (cloud.js).
+export function save() { persist(); syncHook?.(state); }
+// Change that came FROM the cloud: save and notify, but do not push it back.
+export function applyRemote(patch) { Object.assign(state, patch); persist(); }
 
 export function update(fn) { fn(state); save(); }
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }

@@ -60,15 +60,6 @@ Inside the native shell, `www/js/native.js` switches to the Capacitor plugins (L
 - **< 50%** Ask your doctor before the next dose
 - **?** Not in the official reference table — cannot be checked
 
-## Tests
-
-```bash
-npm test            # deterministic unit tests (trimmed real responses in tests/fixtures)
-npm run test:live   # live requests to DailyMed, MedlinePlus, CDSCO / ICMR-NIN / WHO homepages
-```
-
-See [AUDIT_REPORT.md](AUDIT_REPORT.md) for what is and is not retrieved from official sources.
-
 ## Data sources
 
 The local reference table (`www/js/data/medicines.js`, ~21 common elderly medicines, 25 interactions) is summarised from official labels. Every result links to:
