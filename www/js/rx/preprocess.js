@@ -101,7 +101,15 @@ export function estimateSkew(cv, gray) {
   const scale = Math.min(1, 700 / Math.max(gray.cols, gray.rows));
   const small = new cv.Mat();
   cv.resize(gray, small, new cv.Size(Math.round(gray.cols * scale), Math.round(gray.rows * scale)), 0, 0, cv.INTER_AREA);
-  const mask = inkMask(cv, small);
+  // Ignore outer 10% border when measuring text projection so dark-table edges never skew the score.
+  let core = small;
+  if (small.cols > 120 && small.rows > 120) {
+    const mx = Math.round(small.cols * 0.1);
+    const my = Math.round(small.rows * 0.1);
+    core = small.roi(new cv.Rect(mx, my, small.cols - 2 * mx, small.rows - 2 * my));
+  }
+  const mask = inkMask(cv, core);
+  if (core !== small) core.delete();
   const search = (m) => {
     let best = { angle: 0, score: -1 };
     const tryAngle = (a) => {

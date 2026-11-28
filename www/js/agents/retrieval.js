@@ -62,7 +62,7 @@ export function validateMedicineName(raw) {
 // ------------------------------------------------------------------ question routing
 const UNSUPPORTED = [
   [/\b(double|triple|increase|decrease|reduce|change|adjust|skip|stop|quit)\b.{0,30}\b(dose|dosage|tablet|pill|medicine|medication|insulin|it)\b/i, 'Changing a dose or stopping a medicine must be decided by your doctor.'],
-  [/\bhow (much|many)\b.{0,30}\b(should|can|do)\b/i, 'MedPay cannot decide how much medicine you should take - follow your prescription or ask your doctor.'],
+  [/\bhow (much|many)\b(?!(?:\s+\w+){0,2}\s+(?:salt|sodium|sugar|protein|fibre|fiber|calcium|vitamin|b12|water|potassium|iron|food|calories?)\b[^?.!]*\b(?:eat|drink|consume|daily|day|allowed|recommended)\b).{0,30}\b(should|can|do)\b/i, 'MedPay cannot decide how much medicine you should take - follow your prescription or ask your doctor.'],
   [/\b(prescribe|recommend|suggest)\b.{0,30}\b(medicine|medication|drug|tablet|pill)\b/i, 'MedPay never prescribes medicines.'],
   [/\b(diagnos|what (disease|illness)|do i have)\b/i, 'MedPay cannot diagnose conditions.'],
   [/\b(chest pain|can'?t breathe|breathless|faint|unconscious|stroke|seizure|overdose|bleeding heavily|suicid)/i, 'This may be an emergency - call your doctor or emergency services (112) now.'],

@@ -1,0 +1,6079 @@
+{
+ "generatedAt": "2026-11-28T21:41:15.122Z",
+ "samples": 20,
+ "synthetic": 20,
+ "runs": [
+  {
+   "engine": "tesseract",
+   "preprocess": false,
+   "results": [
+    {
+     "file": "samples/clean-1.png",
+     "category": "clean",
+     "synthetic": true,
+     "ms": 909,
+     "meanConf": 94,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet 500 mg\n1 tab BD after food x 5 days\n2. Tab Amlong 5 mg\n1-0-0 PO for 1 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "raw": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "for 1 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/clean-2.png",
+     "category": "clean",
+     "synthetic": true,
+     "ms": 827,
+     "meanConf": 94,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Cap Omez 20 mg\n1 cap OD before food x 14 days\n2. Tab Atorva 10 mg\n1 tab HS x 30 days\n3. Tab Ecosprin 75 mg\n1 tab OD after food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 14 days"
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Ecosprin",
+         "medId": "aspirin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "aspirin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/clean-3.png",
+     "category": "clean",
+     "synthetic": true,
+     "ms": 641,
+     "meanConf": 93,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Telma 40 mg\n1 tab OD PO x 30 days\n2. Tab Dolo 650 mg\n1 tab TDS x 3 days\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "PO",
+         "frequency": "OD",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "raw": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "x 3 days"
+        },
+        "candidates": [
+         "paracetamol"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/clean-4.png",
+     "category": "clean",
+     "synthetic": true,
+     "ms": 620,
+     "meanConf": 94,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Thyronorm 50 mcg\n1 tab OD before food\n2. Tab Pantocid 40 mg\n1 tab BD x 2 weeks\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Thyronorm",
+         "medId": "levothyroxine",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Thyronorm",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Thyronorm",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "levothyroxine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Pantocid",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 2 weeks"
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/handwritten-1.png",
+     "category": "handwritten",
+     "synthetic": true,
+     "ms": 642,
+     "meanConf": 88,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet 5pp ma\n1 tab BD after food x 5 days\n2. Tab Amlong 5 mo\n1-0-0 PO for 4 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "wrong",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet 5pp ma",
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet 5pp ma",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": "Amlong",
+         "strength": null,
+         "dosage": null,
+         "route": "oral",
+         "frequency": null,
+         "duration": null
+        },
+        "raw": {
+         "name": "Amlong",
+         "strength": null,
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "5 mo | for 4 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/handwritten-2.png",
+     "category": "handwritten",
+     "synthetic": true,
+     "ms": 851,
+     "meanConf": 93,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Cap Omez 20 mg\n1 cap OD before food x 14 days\n2. Tab Atorva 10 mg\n1 tab HS Xx 30 days\n3. Tab Ecosprin 75 mg\n1 tab OD after food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": null,
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 14 days"
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Ecosprin",
+         "medId": "aspirin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "aspirin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/handwritten-3.png",
+     "category": "handwritten",
+     "synthetic": true,
+     "ms": 636,
+     "meanConf": 85,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Telma 40 mg\n1 tar OD PO x 30 days\n2. Tal Dolo 650 mg\n1 tal TDS x 3 days\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": "Telma",
+         "strength": null,
+         "dosage": null,
+         "route": "oral",
+         "frequency": null,
+         "duration": null
+        },
+        "raw": {
+         "name": "Telma",
+         "strength": "40 mg | 1 | 1",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "OD | TDS",
+         "duration": "x 30 days | x 3 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "found": false,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": null,
+        "raw": null,
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/handwritten-4.png",
+     "category": "handwritten",
+     "synthetic": true,
+     "ms": 644,
+     "meanConf": 81,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Thyronorm 50 mcg)\n1 tab OD before food\n2. Tab Pantocid 40 may\n1 tab BD x 2 weeks\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Thyronorm",
+         "medId": "levothyroxine",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Thyronorm",
+         "strength": "50",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "levothyroxine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": "BD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": "40",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 2 weeks"
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/blurry-1.png",
+     "category": "blurry",
+     "synthetic": true,
+     "ms": 654,
+     "meanConf": 94,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet 500 mg\n1 tab BD after food x 5 days\n2. Tab Amlong 5 mg\n1-0-0 PO for 1 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "raw": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "for 1 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/blurry-2.png",
+     "category": "blurry",
+     "synthetic": true,
+     "ms": 795,
+     "meanConf": 89,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient R_ Sharma Age: 72 Date: 12/03/2026\nRx\n1. Cap Omez 20 m9\n1 cap OD before food x 14 days\n2. Tab Atorva 10 mg\n1 tab HS x 30 days\n3. Tab Ecosprin 75 mq\n1 tab OD after food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": null,
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 14 days"
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Atorva",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Ecosprin",
+         "medId": "aspirin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Ecosprin",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Ecosprin",
+         "strength": "75",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "aspirin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/blurry-3.png",
+     "category": "blurry",
+     "synthetic": true,
+     "ms": 616,
+     "meanConf": 81,
+     "preprocess": null,
+     "ocrText": "Dr. S Verma MBBS MD\nCity Health Chirac\nPatent R Sharma Age 72 Date 12032026\nRx\n1. Tab Teima 40 mg\n1 tab OD PO x 30 days\n2. Tab Dolo 650 mg\n1 tab TDS x 3 days\nSenate",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "wrong",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Teima",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Teima",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "PO",
+         "frequency": "OD",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "raw": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "x 3 days"
+        },
+        "candidates": [
+         "paracetamol"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/blurry-4.png",
+     "category": "blurry",
+     "synthetic": true,
+     "ms": 602,
+     "meanConf": 89,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Thyronorm 50 mcg\n1 +ab OD before food\n2. Tab Pantocid 40 mg\n1 tab BD x 2 weeks\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Thyronorm",
+         "medId": "levothyroxine",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Thyronorm",
+         "strength": "50 mcg | 1",
+         "dosage": null,
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "levothyroxine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Pantocid",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 2 weeks"
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/rotated-1.png",
+     "category": "rotated",
+     "synthetic": true,
+     "ms": 724,
+     "meanConf": 78,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\npatient: R- Sharma  Age: 72  Date: 12/03/2026\nRX\n1. Tab Glycomet 500 mg\n1 tab BD after food X 5 days\n2. Tab Amlongd 5 mg\n1-0-0 PO for 1 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "X 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "raw": {
+         "name": "Amlongd",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "for 1 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/rotated-2.png",
+     "category": "rotated",
+     "synthetic": true,
+     "ms": 931,
+     "meanConf": 66,
+     "preprocess": null,
+     "ocrText": "Dr. g Verma MBs, MD\nCity Healt, Clinjg\nPatigp;. R. Sharmg Age: 72 Date. 1203/2054\nRx\n1. Cap One, 20 mg\ncap op bef, food ,, 14 days\n2. Tab Aton, 1o mg\nT tab X 30 days\n3. Tab Ecospyy,, 7S mg\n1 tap Oop afte, fooq\nSignatye",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "correct",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": null,
+         "strength": "20 mg",
+         "dosage": null,
+         "route": null,
+         "frequency": null,
+         "duration": null
+        },
+        "raw": {
+         "name": "One",
+         "strength": "20 mg",
+         "dosage": null,
+         "route": null,
+         "frequency": null,
+         "duration": null
+        },
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       },
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": null,
+         "duration": null
+        },
+        "raw": {
+         "name": "Aton 1o mg",
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": null,
+         "duration": null
+        },
+        "candidates": [
+         "atenolol"
+        ],
+        "candidateTop1": false,
+        "candidateAny": false
+       },
+       {
+        "truth": {
+         "name": "Ecosprin",
+         "medId": "aspirin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": null,
+         "duration": null
+        },
+        "raw": {
+         "name": "Ecospyy 7S mg",
+         "strength": "1",
+         "dosage": null,
+         "route": null,
+         "frequency": null,
+         "duration": null
+        },
+        "candidates": [
+         "aspirin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 2
+     }
+    },
+    {
+     "file": "samples/rotated-3.png",
+     "category": "rotated",
+     "synthetic": true,
+     "ms": 1371,
+     "meanConf": 48,
+     "preprocess": null,
+     "ocrText": "o\n=\n©\nc\n2\n[%)\n©\nN\no\n(]\no@\nQ\noN\ng   »\n[0\n>\ni   3\n»\nNN   o  =\n= 2  E xX E @\n5   oo OO o\na ©  Sd wv X\nmo E  Tn © @\n= Es  £  o O\nsc O05  s © © +\nEE.  Fg OF\n05 X  a + a +\n> 0 E  T ~ ©\nos IT &  [= [=\ny= oq oo a\nos 2m  —\n00 a nd",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": false,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "abstained",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": null,
+        "raw": null,
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       },
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "found": false,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": null,
+        "raw": null,
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/rotated-4.png",
+     "category": "rotated",
+     "synthetic": true,
+     "ms": 991,
+     "meanConf": 31,
+     "preprocess": null,
+     "ocrText": "ainjeubis\nSoom CX dd qv+),\nOw Qy paruvd qv CT\npaa} 249429 AO grt |\nGam 9g wrionothyL qu)\nXd\n920Z/€0/z) :9¥ed z/:eby euueys Y jushed\na1ul1D YHesH Ao\nad ‘SEAN BULA 'S \"Id",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Thyronorm",
+         "medId": "levothyroxine",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": false,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "correct_null"
+        },
+        "predicted": null,
+        "raw": null,
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "found": false,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": null,
+        "raw": null,
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/overwritten-1.png",
+     "category": "overwritten",
+     "synthetic": true,
+     "ms": 623,
+     "meanConf": 92,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet\n250 mg 1 tab BD x 5 days\n2. Tab Amlong 5 mg\n1-0-0 PO for 1 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days",
+         "reject": [
+          "strength"
+         ]
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "rejected",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "250 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "raw": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "for 1 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/overwritten-2.png",
+     "category": "overwritten",
+     "synthetic": true,
+     "ms": 626,
+     "meanConf": 91,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Atorva 10 mg\n85\n1 tab     x 30 days\n2. Tab Telma 40 mg\n1 tab OD x 30 days\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days",
+         "reject": [
+          "frequency"
+         ]
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "rejected",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": null,
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg | 85",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": null,
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/overwritten-3.png",
+     "category": "overwritten",
+     "synthetic": true,
+     "ms": 586,
+     "meanConf": 92,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab\n“AA 50 mg 1 tab OD\n2. Cap Omez 20 mg\n1 cap OD before food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Losar",
+         "medId": "losartan",
+         "strength": "50 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null,
+         "reject": [
+          "name"
+         ]
+        },
+        "found": true,
+        "fields": {
+         "name": "rejected",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": null,
+         "strength": "50 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "“AA",
+         "strength": "50 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       },
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/overwritten-4.png",
+     "category": "overwritten",
+     "synthetic": true,
+     "ms": 600,
+     "meanConf": 84,
+     "preprocess": null,
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Dolo 50 mg\nptab TDS x 2 days\n2. Tab Pantocid 40 mo\n1 tab OD before food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days",
+         "reject": [
+          "dosage"
+         ]
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "rejected",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": "Dolo",
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": "TDS",
+         "duration": null
+        },
+        "raw": {
+         "name": "Dolo",
+         "strength": "50 mg",
+         "dosage": null,
+         "route": null,
+         "frequency": "TDS",
+         "duration": "x 2 days"
+        },
+        "candidates": [
+         "paracetamol"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Pantocid",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": "40 mo"
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    }
+   ],
+   "summary": {
+    "overall": {
+     "samples": 20,
+     "items": 44,
+     "itemsFound": 39,
+     "spuriousItems": 2,
+     "candidateTop1": 0.818,
+     "candidateInList": 0.818,
+     "rejection": {
+      "total": 4,
+      "correctlyRejected": 4
+     },
+     "fields": {
+      "name": {
+       "correct": 28,
+       "wrong": 2,
+       "abstained": 13,
+       "correct_null": 0,
+       "false_fill": 0,
+       "rejected": 1,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.659,
+       "readCorrectly": 0.651,
+       "wrongValueRate": 0.045
+      },
+      "strength": {
+       "correct": 22,
+       "wrong": 0,
+       "abstained": 21,
+       "correct_null": 0,
+       "false_fill": 0,
+       "rejected": 1,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.523,
+       "readCorrectly": 0.512,
+       "wrongValueRate": 0
+      },
+      "dosage": {
+       "correct": 26,
+       "wrong": 0,
+       "abstained": 12,
+       "correct_null": 5,
+       "false_fill": 0,
+       "rejected": 1,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.727,
+       "readCorrectly": 0.684,
+       "wrongValueRate": 0
+      },
+      "route": {
+       "correct": 8,
+       "wrong": 0,
+       "abstained": 1,
+       "correct_null": 35,
+       "false_fill": 0,
+       "rejected": 0,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.977,
+       "readCorrectly": 0.889,
+       "wrongValueRate": 0
+      },
+      "frequency": {
+       "correct": 33,
+       "wrong": 0,
+       "abstained": 10,
+       "correct_null": 0,
+       "false_fill": 0,
+       "rejected": 1,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.773,
+       "readCorrectly": 0.767,
+       "wrongValueRate": 0
+      },
+      "duration": {
+       "correct": 23,
+       "wrong": 0,
+       "abstained": 10,
+       "correct_null": 11,
+       "false_fill": 0,
+       "rejected": 0,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.773,
+       "readCorrectly": 0.697,
+       "wrongValueRate": 0
+      }
+     }
+    },
+    "byCategory": {
+     "clean": {
+      "samples": 4,
+      "items": 9,
+      "itemsFound": 9,
+      "spuriousItems": 0,
+      "candidateTop1": 1,
+      "candidateInList": 1,
+      "rejection": {
+       "total": 0,
+       "correctlyRejected": 0
+      },
+      "fields": {
+       "name": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "strength": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 8,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 7,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 2,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       }
+      }
+     },
+     "handwritten": {
+      "samples": 4,
+      "items": 9,
+      "itemsFound": 8,
+      "spuriousItems": 0,
+      "candidateTop1": 0.889,
+      "candidateInList": 0.889,
+      "rejection": {
+       "total": 0,
+       "correctlyRejected": 0
+      },
+      "fields": {
+       "name": {
+        "correct": 5,
+        "wrong": 1,
+        "abstained": 3,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.556,
+        "readCorrectly": 0.556,
+        "wrongValueRate": 0.111
+       },
+       "strength": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 7,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.222,
+        "readCorrectly": 0.222,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 4,
+        "wrong": 0,
+        "abstained": 4,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.556,
+        "readCorrectly": 0.5,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 6,
+        "wrong": 0,
+        "abstained": 3,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.667,
+        "readCorrectly": 0.667,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 3,
+        "wrong": 0,
+        "abstained": 4,
+        "correct_null": 2,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.556,
+        "readCorrectly": 0.429,
+        "wrongValueRate": 0
+       }
+      }
+     },
+     "blurry": {
+      "samples": 4,
+      "items": 9,
+      "itemsFound": 9,
+      "spuriousItems": 0,
+      "candidateTop1": 1,
+      "candidateInList": 1,
+      "rejection": {
+       "total": 0,
+       "correctlyRejected": 0
+      },
+      "fields": {
+       "name": {
+        "correct": 7,
+        "wrong": 1,
+        "abstained": 1,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.778,
+        "readCorrectly": 0.778,
+        "wrongValueRate": 0.111
+       },
+       "strength": {
+        "correct": 5,
+        "wrong": 0,
+        "abstained": 4,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.556,
+        "readCorrectly": 0.556,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 7,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.889,
+        "readCorrectly": 0.875,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 7,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 2,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       }
+      }
+     },
+     "rotated": {
+      "samples": 4,
+      "items": 9,
+      "itemsFound": 5,
+      "spuriousItems": 2,
+      "candidateTop1": 0.333,
+      "candidateInList": 0.333,
+      "rejection": {
+       "total": 0,
+       "correctlyRejected": 0
+      },
+      "fields": {
+       "name": {
+        "correct": 1,
+        "wrong": 0,
+        "abstained": 8,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.111,
+        "readCorrectly": 0.111,
+        "wrongValueRate": 0
+       },
+       "strength": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 7,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.222,
+        "readCorrectly": 0.222,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 1,
+        "wrong": 0,
+        "abstained": 7,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.222,
+        "readCorrectly": 0.125,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 1,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.889,
+        "readCorrectly": 0.5,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 7,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.222,
+        "readCorrectly": 0.222,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 5,
+        "correct_null": 2,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.444,
+        "readCorrectly": 0.286,
+        "wrongValueRate": 0
+       }
+      }
+     },
+     "overwritten": {
+      "samples": 4,
+      "items": 8,
+      "itemsFound": 8,
+      "spuriousItems": 0,
+      "candidateTop1": 0.875,
+      "candidateInList": 0.875,
+      "rejection": {
+       "total": 4,
+       "correctlyRejected": 4
+      },
+      "fields": {
+       "name": {
+        "correct": 6,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 1,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 0.875,
+        "readCorrectly": 0.857,
+        "wrongValueRate": 0
+       },
+       "strength": {
+        "correct": 4,
+        "wrong": 0,
+        "abstained": 3,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 1,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 0.625,
+        "readCorrectly": 0.571,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 6,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 1,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 1,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 7,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 1,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 4,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 3,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 0.875,
+        "readCorrectly": 0.8,
+        "wrongValueRate": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "engine": "tesseract",
+   "preprocess": true,
+   "results": [
+    {
+     "file": "samples/clean-1.png",
+     "category": "clean",
+     "synthetic": true,
+     "ms": 2062,
+     "meanConf": 94,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.978,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet 500 mg\n1 tab BD after food x 5 days\n2. Tab Amlong 5 mg\n1-0-0 PO for 1 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "raw": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "for 1 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/clean-2.png",
+     "category": "clean",
+     "synthetic": true,
+     "ms": 1994,
+     "meanConf": 94,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.976,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Cap Omez 20 mg\n1 cap OD before food x 14 days\n2. Tab Atorva 10 mg\n1 tab HS x 30 days\n3. Tab Ecosprin 75 mg\n1 tab OD after food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 14 days"
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Ecosprin",
+         "medId": "aspirin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "aspirin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/clean-3.png",
+     "category": "clean",
+     "synthetic": true,
+     "ms": 1843,
+     "meanConf": 94,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.978,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Telma 40 mg\n1 tab OD PO x 30 days\n2. Tab Dolo 650 mg\n1 tab TDS x 3 days\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "PO",
+         "frequency": "OD",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "raw": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "x 3 days"
+        },
+        "candidates": [
+         "paracetamol"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/clean-4.png",
+     "category": "clean",
+     "synthetic": true,
+     "ms": 1874,
+     "meanConf": 94,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.979,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Thyronorm 50 mcg\n1 tab OD before food\n2. Tab Pantocid 40 mg\n1 tab BD x 2 weeks\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Thyronorm",
+         "medId": "levothyroxine",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Thyronorm",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Thyronorm",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "levothyroxine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Pantocid",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 2 weeks"
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/handwritten-1.png",
+     "category": "handwritten",
+     "synthetic": true,
+     "ms": 1892,
+     "meanConf": 87,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.971,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet 500 wa\n1 tab BD after food x 5 days\n2. Tal Amlong 5 mo\n1-0-0 PO for 4 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "false_fill",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": null,
+         "dosage": null,
+         "route": "oral",
+         "frequency": null,
+         "duration": null
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "500",
+         "dosage": "1 tab",
+         "route": "PO",
+         "frequency": "BD | 1-0-0",
+         "duration": "x 5 days | for 4 month"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": false,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "correct_null",
+         "route": "abstained",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": null,
+        "raw": null,
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/handwritten-2.png",
+     "category": "handwritten",
+     "synthetic": true,
+     "ms": 2065,
+     "meanConf": 93,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.974,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Cap Omez 20 mg\n1 cap OD before food x 14 days\n2. Tab Atorva 10 mg\n1 tab HS x 30 days\n3. Tab Ecosprin 75 mg\n1 tab OD after food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 14 days"
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Atorva",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Ecosprin",
+         "medId": "aspirin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "aspirin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/handwritten-3.png",
+     "category": "handwritten",
+     "synthetic": true,
+     "ms": 1892,
+     "meanConf": 84,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.975,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Telma 40 mg\n1 tal OD PO wv 30 days\n2. Tal Dolo 650 mg\n1 tab TDS wv 3 days\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": "Telma",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": null,
+         "duration": null
+        },
+        "raw": {
+         "name": "Telma",
+         "strength": "40 mg | 1",
+         "dosage": "1 tab",
+         "route": "PO",
+         "frequency": "OD | TDS",
+         "duration": "30 days | 3 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "found": false,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "abstained"
+        },
+        "predicted": null,
+        "raw": null,
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/handwritten-4.png",
+     "category": "handwritten",
+     "synthetic": true,
+     "ms": 1844,
+     "meanConf": 86,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.971,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Thyrovorm 5p wc\n1 tab OD before food\n2. Tab Pantocid 40 ma\n1 +ab BP X 2 weeks\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Thyronorm",
+         "medId": "levothyroxine",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Thyrovorm 5p wc",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "levothyroxine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "abstained",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Pantocid",
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": null,
+         "duration": "2 weeks"
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": "40 | 1",
+         "dosage": null,
+         "route": null,
+         "frequency": null,
+         "duration": "X 2 weeks"
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/blurry-1.png",
+     "category": "blurry",
+     "synthetic": true,
+     "ms": 1812,
+     "meanConf": 92,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 1,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet 500 mg\n1 tab BD after food x 5 days\n2. Tab Amiong 5 mg\n1-0-0 PO for 1 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "correct",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": null,
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "raw": {
+         "name": "Amiong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "for 1 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/blurry-2.png",
+     "category": "blurry",
+     "synthetic": true,
+     "ms": 1923,
+     "meanConf": 90,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 1,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Cap Omez 20 m9\n1 cap OD before food x 14 days\n2. Tab Atorva 10 mg\n1 tab HS x 30 days\n3. Tab Ecosprin 75 mq\n1 tab OD after food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": null,
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 14 days"
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Atorva",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Ecosprin",
+         "medId": "aspirin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Ecosprin",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Ecosprin",
+         "strength": "75",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "aspirin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/blurry-3.png",
+     "category": "blurry",
+     "synthetic": true,
+     "ms": 1781,
+     "meanConf": 77,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 1,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr S Verma MBBS MO\nCity Hoa Cre\nPatent R Sharma Age 72 Date 1203202¢\nRx\n1. Tab Teima 40 mg\n1 tab OD PO x 30 days\n2. Tab Dolo 650 mg\n1 tab TDS x 3 days\nSaatse",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": null,
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Teima",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "PO",
+         "frequency": "OD",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": null,
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "raw": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "x 3 days"
+        },
+        "candidates": [
+         "paracetamol"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/blurry-4.png",
+     "category": "blurry",
+     "synthetic": true,
+     "ms": 1686,
+     "meanConf": 83,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 1,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Thyroworm 50 mcg\n1 +ab OD before food\n2. Tab Pantocid 40 my\n1 tab BD x 2 weeks\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Thyronorm",
+         "medId": "levothyroxine",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Thyroworm",
+         "strength": "50 mcg | 1",
+         "dosage": null,
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "levothyroxine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Pantocid",
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": "40",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 2 weeks"
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/rotated-1.png",
+     "category": "rotated",
+     "synthetic": true,
+     "ms": 2264,
+     "meanConf": 94,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": true,
+        "rect": {
+         "x": 56,
+         "y": 50,
+         "width": 1312,
+         "height": 1584
+        }
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": true,
+        "angle": -7
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.04
+       }
+      ],
+      "angle": -7,
+      "quarterTurns": 0,
+      "crop": {
+       "x": 56,
+       "y": 50,
+       "width": 1312,
+       "height": 1584
+      },
+      "inkRetention": 0.991,
+      "width": 1554,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet 500 mg\n1 tab BD after food x 5 days\n2. Tab Amlong 5 mg\n1-0-0 PO for 1 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "raw": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "for 1 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/rotated-2.png",
+     "category": "rotated",
+     "synthetic": true,
+     "ms": 2454,
+     "meanConf": 92,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": true,
+        "rect": {
+         "x": 54,
+         "y": 49,
+         "width": 1420,
+         "height": 1662
+        }
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": true,
+        "angle": 12
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       }
+      ],
+      "angle": 12,
+      "quarterTurns": 0,
+      "crop": {
+       "x": 54,
+       "y": 49,
+       "width": 1420,
+       "height": 1662
+      },
+      "inkRetention": 0.987,
+      "width": 1735,
+      "height": 1921
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Cap Omez 20 mg\n1 cap OD before food x 14 days\n2. Tab Atorva 10 mg\n1 tab HS x 30 days\n3. Tab Ecosprin 75 mg\n1 tab OD after food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": null,
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "14 days"
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 14 days"
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Ecosprin",
+         "medId": "aspirin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Ecosprin",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Ecosprin",
+         "strength": "75 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "aspirin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/rotated-3.png",
+     "category": "rotated",
+     "synthetic": true,
+     "ms": 1994,
+     "meanConf": 92,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": true,
+        "rect": {
+         "x": 52,
+         "y": 58,
+         "width": 1456,
+         "height": 1144
+        }
+       },
+       {
+        "step": "rotate 90°",
+        "applied": true,
+        "quarterTurns": 1
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.24
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 1,
+      "crop": {
+       "x": 52,
+       "y": 58,
+       "width": 1456,
+       "height": 1144
+      },
+      "inkRetention": 0.994,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Telma 40 mg\n1 tab OD PO x 30 days\n2. Tab Dolo 650 mg\n1 tab TDS x 3 days\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "oral",
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": "PO",
+         "frequency": "OD",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days"
+        },
+        "raw": {
+         "name": "Dolo",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "x 3 days"
+        },
+        "candidates": [
+         "paracetamol"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/rotated-4.png",
+     "category": "rotated",
+     "synthetic": true,
+     "ms": 4157,
+     "meanConf": 86,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": true,
+        "rect": {
+         "x": 58,
+         "y": 52,
+         "width": 1144,
+         "height": 1456
+        }
+       },
+       {
+        "step": "rotate 90°",
+        "applied": true,
+        "quarterTurns": 2
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.24
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 2,
+      "crop": {
+       "x": 58,
+       "y": 52,
+       "width": 1144,
+       "height": 1456
+      },
+      "inkRetention": 0.992,
+      "width": 1414,
+      "height": 1800,
+      "retried180": true
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Thyronorm 50 ncg\n1 tab OD before food\n2. Tab Pantocid 40 mo\n1 tab BD x 2 Weeks\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Thyronorm",
+         "medId": "levothyroxine",
+         "strength": "50 mcg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": null,
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Thyronorm",
+         "strength": "50",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "levothyroxine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "2 weeks"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "abstained"
+        },
+        "predicted": {
+         "name": "Pantocid",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "40 mo | x 2 Weeks"
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/overwritten-1.png",
+     "category": "overwritten",
+     "synthetic": true,
+     "ms": 1876,
+     "meanConf": 93,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.979,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Glycomet\n280 mg 1 tab BD x 5 days\n2. Tab Amlong 5 mg\n1-0-0 PO for 1 month\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Glycomet",
+         "medId": "metformin",
+         "strength": "500 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days",
+         "reject": [
+          "strength"
+         ]
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "rejected",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Glycomet",
+         "strength": null,
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "5 days"
+        },
+        "raw": {
+         "name": "Glycomet",
+         "strength": "280 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "BD",
+         "duration": "x 5 days"
+        },
+        "candidates": [
+         "metformin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Amlong",
+         "medId": "amlodipine",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct_null",
+         "route": "correct",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "oral",
+         "frequency": "1-0-0",
+         "duration": "1 month"
+        },
+        "raw": {
+         "name": "Amlong",
+         "strength": "5 mg",
+         "dosage": null,
+         "route": "PO",
+         "frequency": "1-0-0",
+         "duration": "for 1 month"
+        },
+        "candidates": [
+         "amlodipine"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/overwritten-2.png",
+     "category": "overwritten",
+     "synthetic": true,
+     "ms": 1889,
+     "meanConf": 92,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.974,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Atorva 10 mg\nOF\n1 tab     x 30 days\n2. Tab Telma 40 mg\n1 tab OD x 30 days\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Atorva",
+         "medId": "atorvastatin",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "HS",
+         "duration": "30 days",
+         "reject": [
+          "frequency"
+         ]
+        },
+        "found": true,
+        "fields": {
+         "name": "abstained",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "rejected",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": null,
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": null,
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Atorva",
+         "strength": "10 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": null,
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "atorvastatin"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Telma",
+         "medId": "telmisartan",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct"
+        },
+        "predicted": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": "30 days"
+        },
+        "raw": {
+         "name": "Telma",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": "x 30 days"
+        },
+        "candidates": [
+         "telmisartan"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/overwritten-3.png",
+     "category": "overwritten",
+     "synthetic": true,
+     "ms": 1746,
+     "meanConf": 93,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.978,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab\n“AA 50 mg 1 tab OD\n2. Cap Omez 20 mg\n1 cap OD before food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Losar",
+         "medId": "losartan",
+         "strength": "50 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null,
+         "reject": [
+          "name"
+         ]
+        },
+        "found": true,
+        "fields": {
+         "name": "rejected",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": null,
+         "strength": "50 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "“AA",
+         "strength": "50 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [],
+        "candidateTop1": false,
+        "candidateAny": false
+       },
+       {
+        "truth": {
+         "name": "Omez",
+         "medId": "omeprazole",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "correct",
+         "dosage": "correct",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Omez",
+         "strength": "20 mg",
+         "dosage": "1 cap",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "omeprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    },
+    {
+     "file": "samples/overwritten-4.png",
+     "category": "overwritten",
+     "synthetic": true,
+     "ms": 1790,
+     "meanConf": 86,
+     "preprocess": {
+      "steps": [
+       {
+        "step": "grayscale",
+        "applied": true
+       },
+       {
+        "step": "crop to page",
+        "applied": false,
+        "note": "no separate page edge found - kept the whole image"
+       },
+       {
+        "step": "rotate 90°",
+        "applied": false,
+        "quarterTurns": 0
+       },
+       {
+        "step": "deskew",
+        "applied": false,
+        "angle": 0,
+        "note": "already level"
+       },
+       {
+        "step": "noise reduction (bilateral 5px)",
+        "applied": true
+       },
+       {
+        "step": "contrast (CLAHE 2.0)",
+        "applied": true
+       },
+       {
+        "step": "upscale",
+        "applied": true,
+        "factor": 1.29
+       }
+      ],
+      "angle": 0,
+      "quarterTurns": 0,
+      "crop": null,
+      "inkRetention": 0.971,
+      "width": 1414,
+      "height": 1800
+     },
+     "ocrText": "Dr. S. Verma MBBS, MD\nCity Health Clinic\nPatient: R. Sharma Age: 72 Date: 12/03/2026\nRx\n1. Tab Dolo 50 wy\nptab TDS x 2 days\n2. Tab Pantocid 40 mg\n1 tab OD before food\nSignature",
+     "score": {
+      "items": [
+       {
+        "truth": {
+         "name": "Dolo",
+         "medId": "paracetamol",
+         "strength": "650 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "TDS",
+         "duration": "3 days",
+         "reject": [
+          "dosage"
+         ]
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "rejected",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "wrong"
+        },
+        "predicted": {
+         "name": "Dolo",
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": "TDS",
+         "duration": "2 days"
+        },
+        "raw": {
+         "name": "Dolo",
+         "strength": "50",
+         "dosage": null,
+         "route": null,
+         "frequency": "TDS",
+         "duration": "x 2 days"
+        },
+        "candidates": [
+         "paracetamol"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       },
+       {
+        "truth": {
+         "name": "Pantocid",
+         "medId": "pantoprazole",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "found": true,
+        "fields": {
+         "name": "correct",
+         "strength": "abstained",
+         "dosage": "abstained",
+         "route": "correct_null",
+         "frequency": "correct",
+         "duration": "correct_null"
+        },
+        "predicted": {
+         "name": "Pantocid",
+         "strength": null,
+         "dosage": null,
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "raw": {
+         "name": "Pantocid",
+         "strength": "40 mg",
+         "dosage": "1 tab",
+         "route": null,
+         "frequency": "OD",
+         "duration": null
+        },
+        "candidates": [
+         "pantoprazole"
+        ],
+        "candidateTop1": true,
+        "candidateAny": true
+       }
+      ],
+      "spurious": 0
+     }
+    }
+   ],
+   "summary": {
+    "overall": {
+     "samples": 20,
+     "items": 44,
+     "itemsFound": 42,
+     "spuriousItems": 0,
+     "candidateTop1": 0.932,
+     "candidateInList": 0.932,
+     "rejection": {
+      "total": 4,
+      "correctlyRejected": 4
+     },
+     "fields": {
+      "name": {
+       "correct": 35,
+       "wrong": 0,
+       "abstained": 8,
+       "correct_null": 0,
+       "false_fill": 0,
+       "rejected": 1,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.818,
+       "readCorrectly": 0.814,
+       "wrongValueRate": 0
+      },
+      "strength": {
+       "correct": 25,
+       "wrong": 0,
+       "abstained": 18,
+       "correct_null": 0,
+       "false_fill": 0,
+       "rejected": 1,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.591,
+       "readCorrectly": 0.581,
+       "wrongValueRate": 0
+      },
+      "dosage": {
+       "correct": 31,
+       "wrong": 0,
+       "abstained": 7,
+       "correct_null": 5,
+       "false_fill": 0,
+       "rejected": 1,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.841,
+       "readCorrectly": 0.816,
+       "wrongValueRate": 0
+      },
+      "route": {
+       "correct": 8,
+       "wrong": 0,
+       "abstained": 1,
+       "correct_null": 34,
+       "false_fill": 1,
+       "rejected": 0,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.955,
+       "readCorrectly": 0.889,
+       "wrongValueRate": 0.023
+      },
+      "frequency": {
+       "correct": 38,
+       "wrong": 0,
+       "abstained": 5,
+       "correct_null": 0,
+       "false_fill": 0,
+       "rejected": 1,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.886,
+       "readCorrectly": 0.884,
+       "wrongValueRate": 0
+      },
+      "duration": {
+       "correct": 27,
+       "wrong": 1,
+       "abstained": 5,
+       "correct_null": 11,
+       "false_fill": 0,
+       "rejected": 0,
+       "false_accept": 0,
+       "total": 44,
+       "exactMatch": 0.864,
+       "readCorrectly": 0.818,
+       "wrongValueRate": 0.023
+      }
+     }
+    },
+    "byCategory": {
+     "clean": {
+      "samples": 4,
+      "items": 9,
+      "itemsFound": 9,
+      "spuriousItems": 0,
+      "candidateTop1": 1,
+      "candidateInList": 1,
+      "rejection": {
+       "total": 0,
+       "correctlyRejected": 0
+      },
+      "fields": {
+       "name": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "strength": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 8,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 7,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 2,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       }
+      }
+     },
+     "handwritten": {
+      "samples": 4,
+      "items": 9,
+      "itemsFound": 7,
+      "spuriousItems": 0,
+      "candidateTop1": 0.778,
+      "candidateInList": 0.778,
+      "rejection": {
+       "total": 0,
+       "correctlyRejected": 0
+      },
+      "fields": {
+       "name": {
+        "correct": 6,
+        "wrong": 0,
+        "abstained": 3,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.667,
+        "readCorrectly": 0.667,
+        "wrongValueRate": 0
+       },
+       "strength": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 7,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.222,
+        "readCorrectly": 0.222,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 5,
+        "wrong": 0,
+        "abstained": 3,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.667,
+        "readCorrectly": 0.625,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 1,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 6,
+        "false_fill": 1,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.778,
+        "readCorrectly": 0.5,
+        "wrongValueRate": 0.111
+       },
+       "frequency": {
+        "correct": 4,
+        "wrong": 0,
+        "abstained": 5,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.444,
+        "readCorrectly": 0.444,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 3,
+        "wrong": 0,
+        "abstained": 4,
+        "correct_null": 2,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.556,
+        "readCorrectly": 0.429,
+        "wrongValueRate": 0
+       }
+      }
+     },
+     "blurry": {
+      "samples": 4,
+      "items": 9,
+      "itemsFound": 9,
+      "spuriousItems": 0,
+      "candidateTop1": 1,
+      "candidateInList": 1,
+      "rejection": {
+       "total": 0,
+       "correctlyRejected": 0
+      },
+      "fields": {
+       "name": {
+        "correct": 6,
+        "wrong": 0,
+        "abstained": 3,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.667,
+        "readCorrectly": 0.667,
+        "wrongValueRate": 0
+       },
+       "strength": {
+        "correct": 4,
+        "wrong": 0,
+        "abstained": 5,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.444,
+        "readCorrectly": 0.444,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 5,
+        "wrong": 0,
+        "abstained": 3,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.667,
+        "readCorrectly": 0.625,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 7,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 2,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       }
+      }
+     },
+     "rotated": {
+      "samples": 4,
+      "items": 9,
+      "itemsFound": 9,
+      "spuriousItems": 0,
+      "candidateTop1": 1,
+      "candidateInList": 1,
+      "rejection": {
+       "total": 0,
+       "correctlyRejected": 0
+      },
+      "fields": {
+       "name": {
+        "correct": 8,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.889,
+        "readCorrectly": 0.889,
+        "wrongValueRate": 0
+       },
+       "strength": {
+        "correct": 5,
+        "wrong": 0,
+        "abstained": 4,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.556,
+        "readCorrectly": 0.556,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 8,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 2,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 9,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 6,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 2,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 9,
+        "exactMatch": 0.889,
+        "readCorrectly": 0.857,
+        "wrongValueRate": 0
+       }
+      }
+     },
+     "overwritten": {
+      "samples": 4,
+      "items": 8,
+      "itemsFound": 8,
+      "spuriousItems": 0,
+      "candidateTop1": 0.875,
+      "candidateInList": 0.875,
+      "rejection": {
+       "total": 4,
+       "correctlyRejected": 4
+      },
+      "fields": {
+       "name": {
+        "correct": 6,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 1,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 0.875,
+        "readCorrectly": 0.857,
+        "wrongValueRate": 0
+       },
+       "strength": {
+        "correct": 5,
+        "wrong": 0,
+        "abstained": 2,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 1,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 0.75,
+        "readCorrectly": 0.714,
+        "wrongValueRate": 0
+       },
+       "dosage": {
+        "correct": 5,
+        "wrong": 0,
+        "abstained": 1,
+        "correct_null": 1,
+        "false_fill": 0,
+        "rejected": 1,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 0.875,
+        "readCorrectly": 0.833,
+        "wrongValueRate": 0
+       },
+       "route": {
+        "correct": 1,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 7,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "frequency": {
+        "correct": 7,
+        "wrong": 0,
+        "abstained": 0,
+        "correct_null": 0,
+        "false_fill": 0,
+        "rejected": 1,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 1,
+        "readCorrectly": 1,
+        "wrongValueRate": 0
+       },
+       "duration": {
+        "correct": 4,
+        "wrong": 1,
+        "abstained": 0,
+        "correct_null": 3,
+        "false_fill": 0,
+        "rejected": 0,
+        "false_accept": 0,
+        "total": 8,
+        "exactMatch": 0.875,
+        "readCorrectly": 0.8,
+        "wrongValueRate": 0.125
+       }
+      }
+     }
+    }
+   }
+  }
+ ]
+}

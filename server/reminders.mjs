@@ -37,7 +37,7 @@ export function proposeSchedule({ medicines = [], vault = [], profile = {}, sess
   const meals = profile?.meals || { breakfast: '08:00', lunch: '13:00', dinner: '20:30' };
   // Medicines the user already confirmed in the Vault are trusted as prescribed; the agent's
   // list is matched against them by name so their verified fields win.
-  const verifiedVault = vault.filter((v) => v.verified !== false);
+  const verifiedVault = vault.filter((v) => v.verified !== false && (v.source !== 'prescription' || v.verified === true));
   const schedule = []; const excluded = [];
   const list = medicines.length ? medicines : verifiedVault.map((v) => ({ name: v.name, strength: v.strength ? `${v.strength}` : null, frequency: v.times ? `${v.times}x` : null, food: v.meal, source: 'user_vault_verified' }));
   for (const m of list) {

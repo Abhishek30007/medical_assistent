@@ -49,9 +49,10 @@ function htmlToPages(html) {
 }
 
 // Returns { id, ...meta, pages[], retrievedAt, httpStatus, fromCache }
-export async function getDocumentText(id, { fetchImpl = globalThis.fetch, cacheDir, timeoutMs = 60000, useCache = true } = {}) {
+export async function getDocumentText(id, { fetchImpl = globalThis.fetch, cacheDir, timeoutMs, useCache = true } = {}) {
   const meta = DOCUMENTS[id];
   if (!meta) throw Object.assign(new Error(`Unknown document ${id}`), { code: 'unknown_document' });
+  const timeout = timeoutMs ?? (meta.kind === 'pdf' ? 120000 : 30000);
   const cacheFile = cacheDir ? new URL(`${id}.json`, cacheDir) : null;
   if (useCache && cacheFile) {
     try {
@@ -61,7 +62,7 @@ export async function getDocumentText(id, { fetchImpl = globalThis.fetch, cacheD
   }
   let res;
   try {
-    res = await fetchImpl(meta.url, { headers: { 'User-Agent': 'Mozilla/5.0 (MedPay medicine companion; document retrieval)' }, signal: AbortSignal.timeout(timeoutMs) });
+    res = await fetchImpl(meta.url, { headers: { 'User-Agent': 'Mozilla/5.0 (MedPay medicine companion; document retrieval)' }, signal: AbortSignal.timeout(timeout) });
   } catch (e) {
     throw Object.assign(new Error(`${meta.sourceName} document could not be downloaded.`), { code: 'unavailable' });
   }

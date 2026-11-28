@@ -1,38 +1,127 @@
-// Offline-first local store (localStorage). The caregiver portal reads the same
-// store on this origin to simulate sync; a real backend would replace `save`.
+// Offline-first local store (localStorage) + automatic SQLite backend sync when signed in.
 import { MEDICINES } from './data/medicines.js';
+import { getAuth, pullState, pushState } from './auth-client.js';
 
 const KEY = 'medpay.v1';
+const PATIENT_KEY = 'medpay.activePatient';
 const listeners = new Set();
 
-const blank = () => ({
+export const blank = () => ({
   profile: null,
   meds: [],
   log: [],
   snoozed: {},
   mealsLogged: {},
   suggestions: [],
+  approvedSchedules: [],
+  agentWarnings: [],
+  evidenceCache: {},
   reports: [],
   settings: { escalation: true, escalateAfter: 45, biometric: null, theme: 'light', mode: 'senior' },
   lastValidation: null,
 });
 
 export let state = load();
+export let syncStatus = getAuth()?.token ? 'synced' : 'local';
+export let syncError = '';
+let pushTimer = null;
+let pendingPush = false;
+
+export function activePatientId() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const auth = getAuth();
+    if (!auth) return null;
+    if (auth.user?.role === 'caregiver') return localStorage.getItem(PATIENT_KEY) || auth.linkedPatients?.[0]?.id || null;
+    return auth.user?.id || null;
+  } catch { return null; }
+}
+
+export function setActivePatientId(id) {
+  if (typeof localStorage === 'undefined') return;
+  if (id) localStorage.setItem(PATIENT_KEY, id);
+  else localStorage.removeItem(PATIENT_KEY);
+}
 
 function load() {
   try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return blank(); }
 }
 
-export function save() {
-  localStorage.setItem(KEY, JSON.stringify(state));
+function notify() {
   listeners.forEach((fn) => fn(state));
 }
 
-export function update(fn) { fn(state); save(); }
-export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-export function reset() { state = blank(); save(); }
+function schedulePush() {
+  const auth = getAuth();
+  if (!auth?.token) { syncStatus = 'local'; return; }
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    pendingPush = true;
+    syncStatus = 'offline';
+    return;
+  }
+  clearTimeout(pushTimer);
+  syncStatus = 'syncing';
+  pushTimer = setTimeout(async () => {
+    try {
+      await pushState(state, activePatientId());
+      pendingPush = false;
+      syncStatus = 'synced';
+      syncError = '';
+      notify();
+    } catch (e) {
+      pendingPush = true;
+      syncStatus = 'error';
+      syncError = e.message;
+      notify();
+    }
+  }, 500);
+}
 
-window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); listeners.forEach((fn) => fn(state)); } });
+export function save({ push = true } = {}) {
+  if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, JSON.stringify(state));
+  if (push) schedulePush();
+  notify();
+}
+
+export function update(fn, opts) { fn(state); save(opts); }
+export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+export function reset() { state = blank(); save({ push: false }); }
+
+export async function hydrateFromServer(patientId = activePatientId()) {
+  const auth = getAuth();
+  if (!auth?.token) { syncStatus = 'local'; return { synced: false }; }
+  if (auth.user?.role === 'caregiver' && !patientId) { syncStatus = 'synced'; return { synced: true, noPatient: true }; }
+  syncStatus = 'syncing';
+  notify();
+  try {
+    const remote = await pullState(patientId);
+    if (remote.hasState && remote.state) {
+      state = { ...blank(), ...remote.state };
+      save({ push: false });
+      syncStatus = 'synced';
+      syncError = '';
+      notify();
+      return { synced: true, pulled: true };
+    }
+    if (state.profile) {
+      await pushState(state, patientId);
+    }
+    syncStatus = 'synced';
+    syncError = '';
+    notify();
+    return { synced: true, pushed: !!state.profile };
+  } catch (e) {
+    syncStatus = navigator.onLine ? 'error' : 'offline';
+    syncError = e.message;
+    notify();
+    return { synced: false, error: e.message };
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); notify(); } });
+  window.addEventListener('online', () => { if (pendingPush && getAuth()?.token) schedulePush(); });
+}
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -67,5 +156,5 @@ export function loadDemo() {
       });
     });
   }
-  save();
+  save({ push: false });
 }

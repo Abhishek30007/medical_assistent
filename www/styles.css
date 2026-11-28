@@ -189,3 +189,35 @@ input:focus, select:focus, textarea:focus { outline: 3px solid color-mix(in srgb
 .switch.on { background: var(--primary); }
 .switch.on::after { left: 25px; }
 .disclaimer { font-size: .78em; color: var(--ink-2); text-align: center; margin-top: 18px; }
+
+/* auth tabs */
+.auth-tabs { display: flex; gap: 8px; }
+.auth-tabs .chip { flex: 1; text-align: center; }
+
+/* prescription review (#rx) */
+.shell.wide { max-width: 1020px; }
+.rx-layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+@media (min-width: 820px) {
+  .rx-layout { grid-template-columns: minmax(300px, 0.92fr) 1.08fr; }
+  .rx-photo-pane { position: sticky; top: 16px; }
+}
+.rx-img-box { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface-2); max-height: 70vh; overflow-y: auto; }
+.rx-img-box img { display: block; width: 100%; height: auto; }
+.rx-fields-grid { display: grid; gap: 10px; }
+.rx-field { padding: 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2); }
+.rx-field.unclear { border-color: var(--warn); background: var(--warn-soft); }
+.rx-field.missing { border-color: var(--bad); background: var(--bad-soft); }
+.rx-inp { min-height: 40px; padding: 8px 12px; margin-top: 6px; background: var(--surface); }
+.rx-tick { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: .84em; font-weight: 600; cursor: pointer; }
+.rx-tick input[type='checkbox'] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--primary); }
+.rx-cand { font-size: .85em; padding: 6px 12px; }
+
+/* Gemini agent helper cards */
+.agent-card { max-width: 96%; width: 100%; }
+.warn-card { border-radius: 12px; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.warn-card.verified { border-color: var(--warn); background: var(--warn-soft); }
+.warn-card.unverified { border-style: dashed; }
+.ev-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); }
+
+/* nearby pharmacies */
+.pharm-card { padding: 14px; }

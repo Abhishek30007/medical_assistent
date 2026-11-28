@@ -1,5 +1,5 @@
-import { state, update, save, subscribe, loadDemo, reset, uid } from './store.js';
-import { MEDICINES, CONDITIONS, getMedicine, findMedicine, sourcesFor } from './data/medicines.js';
+import { state, update, save, subscribe, loadDemo, reset, uid, hydrateFromServer, syncStatus, activePatientId, setActivePatientId } from './store.js';
+import { MEDICINES, CONDITIONS, getMedicine, findMedicine } from './data/medicines.js';
 import { runValidation, mealText } from './agents/validation.js';
 import { runDiet } from './agents/diet.js';
 import { interpret } from './agents/helper.js';
@@ -7,16 +7,26 @@ import { buildSchedule, todayStatus, fmt12, today, defaultSlots, slotLabel } fro
 import * as native from './native.js';
 import * as scanner from './scanner.js';
 import { retrieveForMedicine, checkInteractionInEvidence, detectConflicts, validateCitation, toCitations } from './agents/retrieval.js';
+import { rxScreen, rxAfter, rxActions, setPendingRxPhoto, setRxHelpers } from './rx/view.js';
+import { getApiBase, setApiBase, checkHealth, askAgent, approveReminderProposal, rejectReminderProposal, fetchMedicineEvidence } from './agents/agent-client.js';
+import * as authClient from './auth-client.js';
+import { fetchNearbyPharmacies, searchLocation, getCurrentPosition } from './pharmacies.js';
 import { esc, icon, toast, sheet, closeSheet } from './ui.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
 const ONBOARD = ['login', 'mode', 'setup'];
 let draft = { mode: 'senior', conditions: [], language: 'en', diet: 'veg' };
-let otpSent = false;
+let authTab = 'signin';
+let authBusy = false;
+let authErr = '';
 let chat = [];
+let agentHealth = null;
+let agentPendingImg = null;
+let agentBusy = false;
 let stopCamera = null;
 let scanResult = null;
+let pharmState = { loading: false, error: '', coords: null, placeLabel: '', radius: 3000, results: null, searchMatches: [], fallbackMapsUrl: '', source: '' };
 let locked = !!(state.profile && state.settings.lockOnOpen && state.settings.biometric);
 let hiddenAt = Date.now();
 
@@ -26,12 +36,24 @@ const lang = () => (state.profile?.language === 'hi' ? 'hi-IN' : 'en-IN');
 const validation = () => runValidation(state.profile, state.meds);
 const doseUnit = (medId) => (getMedicine(medId)?.doseUnit === 'mcg' ? 'mcg' : 'mg');
 
+setRxHelpers({
+  go,
+  render,
+  syncReminders: () => syncReminders(),
+  afterSave: (addedIds) => {
+    const fresh = validation().conflicts.find((c) => addedIds.includes(c.a) || addedIds.includes(c.b));
+    if (fresh) conflictSheet(fresh);
+    else { toast(`${addedIds.length} medicine(s) saved to Vault`); go('vault'); }
+  },
+});
+
 // ------------------------------------------------------------------ render
 function render() {
   if (stopCamera && route() !== 'scan') { stopCamera(); stopCamera = null; }
   document.documentElement.dataset.theme = state.settings.theme;
   document.documentElement.dataset.mode = state.profile?.mode || draft.mode;
   let r = route();
+  document.querySelector('.shell')?.classList.toggle('wide', r === 'rx');
   if (locked && state.profile) {
     nav.classList.add('hidden');
     app.innerHTML = `<section class="screen center" style="padding-top:18vh">
@@ -43,7 +65,7 @@ function render() {
     return;
   }
   if (!state.profile && !ONBOARD.includes(r)) { r = 'login'; history.replaceState(null, '', '#login'); }
-  const screens = { login, mode, setup, home, vault, add, scan, voice, interactions, diet, helper, profile: profileView, summary };
+  const screens = { login, mode, setup, home, vault, add, scan, rx: rxScreen, pharmacies, voice, interactions, diet, helper, profile: profileView, summary };
   app.innerHTML = `<section class="screen">${(screens[r] || home)()}</section>`;
   const showNav = !ONBOARD.includes(r) && state.profile;
   nav.classList.toggle('hidden', !showNav);
@@ -59,23 +81,62 @@ function renderNav(r) {
 
 const header = (title, back = 'home') => `<div class="row" style="margin-bottom:6px"><a class="icon-btn" href="#${back}" aria-label="Back">${icon('back')}</a><h1 style="margin:0;font-size:1.35em">${title}</h1></div>`;
 
-// ------------------------------------------------------------------ onboarding
+// ------------------------------------------------------------------ onboarding & auth
 function login() {
+  const auth = authClient.getAuth();
+  if (auth?.user && !state.profile && auth.user.role === 'caregiver' && !(auth.linkedPatients?.length)) {
+    return `
+    <img class="logo" src="icons/icon.svg" alt="" />
+    <h1 class="center brand">Link to your parent</h1>
+    <p class="center muted">Signed in as <b>${esc(auth.user.name)}</b> (Caregiver). Enter the Caregiver Link Code from your parent's Profile screen.</p>
+    ${authErr ? `<div class="card" style="background:var(--bad-soft);border-color:transparent;margin-top:12px">${esc(authErr)}</div>` : ''}
+    <div class="card" style="margin-top:16px">
+      <label for="cg-link-code">Patient Link Code</label>
+      <input id="cg-link-code" placeholder="e.g. MP-7K9Q2W" style="text-transform:uppercase" />
+      <label for="cg-link-rel">Your relation (optional)</label>
+      <input id="cg-link-rel" placeholder="e.g. Son / Daughter" />
+      <button class="btn block" style="margin-top:16px" data-action="auth-link-initial" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Linking...' : 'Link & load passbook'}</button>
+    </div>
+    <button class="btn ghost block" style="margin-top:10px" data-action="offline-local">Or set up a new profile on this device</button>
+    <button class="btn quiet block" style="margin-top:10px" data-action="auth-logout">Sign out</button>`;
+  }
+
   return `
   <img class="logo" src="icons/icon.svg" alt="" />
   <h1 class="center brand" style="font-size:2.2em">MedPay</h1>
   <p class="center muted">Your Family's Health Passbook</p>
-  <div class="card" style="margin-top:24px">
-    <label for="phone">Phone</label>
-    <div class="row"><span class="pill grey" style="padding:12px">+91</span><input id="phone" inputmode="numeric" maxlength="10" placeholder="98765 43210" /></div>
-    <div class="${otpSent ? '' : 'hidden'}">
-      <label>4-digit OTP</label>
-      <div class="otp">${[0, 1, 2, 3].map((i) => `<input class="otp-d" data-i="${i}" inputmode="numeric" maxlength="1" aria-label="OTP digit ${i + 1}" />`).join('')}</div>
-      <p class="small muted">Demo build: OTP is not sent by SMS - use <b>4829</b>.</p>
-    </div>
+  <div class="auth-tabs" style="margin-top:18px">
+    <button class="chip ${authTab === 'signin' ? 'on' : ''}" data-action="auth-tab" data-tab="signin">Sign in</button>
+    <button class="chip ${authTab === 'signup' ? 'on' : ''}" data-action="auth-tab" data-tab="signup">Create account</button>
   </div>
-  <button class="btn block" style="margin-top:18px" data-action="${otpSent ? 'verify-otp' : 'send-otp'}">${otpSent ? 'Verify & continue' : 'Get OTP →'}</button>
+  ${authErr ? `<div class="card" style="background:var(--bad-soft);border-color:transparent;margin-top:12px;color:var(--bad)">${esc(authErr)}</div>` : ''}
+  ${authTab === 'signin' ? `
+  <div class="card" style="margin-top:14px">
+    <label for="auth-phone">Phone number</label>
+    <div class="row"><span class="pill grey" style="padding:12px">+91</span><input id="auth-phone" inputmode="numeric" maxlength="15" placeholder="98765 43210" /></div>
+    <label for="auth-pass">Password</label>
+    <input id="auth-pass" type="password" placeholder="Enter your password" />
+  </div>
+  <button class="btn block" style="margin-top:16px" data-action="auth-login" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in & sync'}</button>
+  ` : `
+  <div class="card" style="margin-top:14px">
+    <label>I am signing up as</label>
+    <div class="chips">
+      <button type="button" class="chip ${draft.mode === 'senior' ? 'on' : ''}" data-action="pick-mode" data-mode="senior">Senior / Patient</button>
+      <button type="button" class="chip ${draft.mode === 'caregiver' ? 'on' : ''}" data-action="pick-mode" data-mode="caregiver">Caregiver / Family</button>
+    </div>
+    <label for="reg-name">Full name</label>
+    <input id="reg-name" placeholder="${draft.mode === 'caregiver' ? 'Amit Sharma' : 'Ramesh Sharma'}" />
+    <label for="reg-phone">Phone number</label>
+    <div class="row"><span class="pill grey" style="padding:12px">+91</span><input id="reg-phone" inputmode="numeric" maxlength="15" placeholder="98765 43210" /></div>
+    <label for="reg-pass">Password (6+ characters)</label>
+    <input id="reg-pass" type="password" placeholder="Choose a password" />
+    ${draft.mode === 'caregiver' ? `<label for="reg-link">Senior's Link Code (optional — can link later)</label><input id="reg-link" placeholder="e.g. MP-7K9Q2W" style="text-transform:uppercase" />` : ''}
+  </div>
+  <button class="btn block" style="margin-top:16px" data-action="auth-register" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Creating account...' : 'Create account & continue'}</button>
+  `}
   <button class="btn ghost block" style="margin-top:10px" data-action="demo">Try the demo (Ramesh, 72)</button>
+  <button class="btn quiet block" style="margin-top:10px" data-action="offline-local">Continue offline without account</button>
   <p class="disclaimer">MedPay helps you remember and understand medicines. It does not replace your doctor or pharmacist.</p>`;
 }
 
@@ -126,7 +187,6 @@ function suggestions() {
     const med = getMedicine(state.meds.find((m) => m.id === missed.entryId)?.medId);
     out.push({ id: `miss-${missed.key}`, action: `Log ${missed.name} as taken late (missed at ${fmt12(missed.time)})`, why: med?.precautions.missed || 'Take it when you remember unless the next dose is near.', approve: { type: 'log', key: missed.key } });
   }
-  // separate levothyroxine from calcium / acid tablets
   const thy = state.meds.find((m) => m.medId === 'levothyroxine');
   if (thy) {
     const clash = state.meds.find((m) => ['calcium', 'omeprazole', 'pantoprazole'].includes(m.medId) && (m.slots?.length ? m.slots : defaultSlots(m.medId, m.times)).includes('morning'));
@@ -148,7 +208,7 @@ function home() {
   const statusPill = { taken: '<span class="pill good">Taken</span>', due: '<span class="pill info">Due Now</span>', missed: '<span class="pill bad">Missed</span>', skipped: '<span class="pill grey">Skipped</span>', upcoming: '<span class="pill grey">Scheduled</span>', snoozed: '<span class="pill warn">Snoozed</span>' };
   return `
   <div class="row between" style="margin:-4px 0 12px">
-    <div class="row"><div class="avatar">${esc(initials(p.name))}</div><div><b>${esc(p.name.split(' ')[0])}, ${esc(p.age)}</b><br>${state.settings.biometric ? `<span class="pill good">${icon('shield', 12)} Biometric Active</span>` : '<span class="pill grey">Biometric off</span>'}</div></div>
+    <div class="row"><div class="avatar">${esc(initials(p.name))}</div><div><b>${esc(p.name.split(' ')[0])}, ${esc(p.age)}</b><br>${state.settings.biometric ? `<span class="pill good">${icon('shield', 12)} Biometric Active</span>` : '<span class="pill grey">Biometric off</span>'}${authClient.getAuth()?.token ? ` <span class="pill ${syncStatus === 'synced' ? 'info' : 'warn'}">${icon('cloud', 11)} ${esc(syncStatus)}</span>` : ''}</div></div>
     <div class="row"><button class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${icon(state.settings.theme === 'dark' ? 'sun' : 'moon')}</button>
     <button class="icon-btn" data-action="alerts" aria-label="Alerts">${icon('bell')}${alerts.length ? '<span class="dot"></span>' : ''}</button></div>
   </div>
@@ -160,7 +220,7 @@ function home() {
     <button data-action="log-sheet"><span class="q">${icon('log', 28)}</span>Log Dose</button>
     <button data-action="goto" data-route="interactions"><span class="q">${icon('shield', 28)}</span>Interactions</button>
     <button data-action="refill-sheet"><span class="q">${icon('refill', 28)}</span>Refill Radar</button>
-    <button data-action="sos"><span class="q">${icon('sos', 28)}</span>Caregiver SOS</button>
+    <button data-action="goto" data-route="pharmacies"><span class="q">${icon('map', 28)}</span>Pharmacies</button>
   </div>
   ${due ? `
   <div class="card accent" style="margin-top:18px">
@@ -168,7 +228,7 @@ function home() {
     <h2 style="margin:10px 0 2px;font-size:1.4em">${esc(due.name)}</h2>
     <p class="muted">Take ${esc(mealText(due.meal))}${due.slot ? ` (${slotLabel(due.slot).toLowerCase()})` : ''} with water</p>
     <div class="btn-row" style="margin-top:12px"><button class="btn" data-action="take" data-key="${due.key}">Mark Taken</button><button class="btn ghost" data-action="snooze" data-key="${due.key}">Snooze 15m</button></div>
-  </div>` : `<div class="card" style="margin-top:18px"><h3>No medicines yet</h3><p class="muted">Scan a strip, speak, or type your first medicine.</p><a class="btn block" href="#add">${icon('plus')} Add medicine</a></div>`}
+  </div>` : `<div class="card" style="margin-top:18px"><h3>No medicines yet</h3><p class="muted">Scan a strip, review a prescription, or type your first medicine.</p><div class="btn-row"><a class="btn" href="#rx">${icon('doc')} Review Rx</a><a class="btn ghost" href="#add">${icon('plus')} Add</a></div></div>`}
   ${sug ? `
   <div class="card soft" style="margin-top:16px">
     <div class="row">${icon('ai', 24)}<h3 style="margin:0">AI Suggestion</h3></div>
@@ -176,8 +236,11 @@ function home() {
     <div class="why"><b>Why:</b> ${esc(sug.why)}</div>
     <div class="btn-row" style="margin-top:12px"><button class="btn" data-action="approve-sug" data-id="${esc(sug.id)}">Approve</button><button class="btn ghost" data-action="dismiss-sug" data-id="${esc(sug.id)}">Keep Original</button></div>
   </div>` : ''}
-  <h2>Health Passbook · Today</h2>
-  <div class="list">${st.length ? st.map((d) => `<div class="item"><span class="grow">${fmt12(d.time)} • ${esc(d.name)}</span>${statusPill[d.status]}</div>`).join('') : '<div class="item muted">Your daily doses will appear here.</div>'}</div>`;
+  <div class="row between" style="margin-top:20px">
+    <h2 style="margin:0">Health Passbook · Today</h2>
+    <button class="btn sm quiet" data-action="sos" style="color:var(--bad)">${icon('sos', 16)} SOS</button>
+  </div>
+  <div class="list" style="margin-top:10px">${st.length ? st.map((d) => `<div class="item"><span class="grow">${fmt12(d.time)} • ${esc(d.name)}</span>${statusPill[d.status]}</div>`).join('') : '<div class="item muted">Your daily doses will appear here.</div>'}</div>`;
 }
 
 const initials = (n = '') => n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -188,26 +251,43 @@ function alertList() {
   state.meds.filter((m) => m.stock !== undefined && m.stock / (m.times || 1) <= 5).forEach((m) => out.push({ t: 'warn', text: `Refill soon: ${m.name} - ${m.stock} pills left` }));
   const v = validation();
   if (v.conflicts.length) out.push({ t: 'warn', text: `${v.conflicts.length} medicine conflict(s) to review` });
-  (state.reports || []).filter((r) => r.type === 'escalation' && r.date === today()).forEach((r) => out.push({ t: 'bad', text: r.text }));
+  (state.reports || []).filter((r) => (r.type === 'escalation' || r.type === 'rx-escalation') && r.date === today()).forEach((r) => out.push({ t: 'bad', text: r.text }));
   return out;
 }
 
 // ------------------------------------------------------------------ vault
+function vaultStatusBadges(e) {
+  const badges = [];
+  if (e.verified === false) badges.push(`<span class="pill warn">${e.rxStatus === 'escalated' ? 'Escalated to doctor' : 'Unconfirmed — no reminders'}</span>`);
+  else badges.push('<span class="pill good">Verified</span>');
+  if (e.source === 'prescription' || e.rx) {
+    const rxLabel = e.rxStatus === 'verified' ? `Rx confirmed (${e.rx?.confirmedWith || 'user'})`
+      : e.rxStatus === 'verified-no-reminders' ? 'Rx confirmed (no daily schedule)'
+        : e.rxStatus === 'escalated' ? 'Rx awaiting doctor/pharmacist' : 'Rx unconfirmed';
+    badges.push(`<span class="pill info">${esc(rxLabel)}</span>`);
+  }
+  const ev = state.evidenceCache?.[e.id];
+  if (ev === 'ok') badges.push('<span class="pill good">Official label checked</span>');
+  else if (ev === 'partial') badges.push('<span class="pill info">MedlinePlus checked</span>');
+  else badges.push('<span class="pill grey">Table check only</span>');
+  return badges.join(' ');
+}
+
 function vault() {
   const v = validation();
   return `
   ${header('Medicine Vault')}
   <p class="muted">Each medicine is checked against MedPay’s built-in reference table (a manual summary of official labels). Tap a medicine to see live official sources. The score is not a diagnosis.</p>
-  <div class="btn-row" style="margin:12px 0"><a class="btn" href="#add">${icon('plus')} Add</a><button class="btn ghost" data-action="recheck">Run safety check</button></div>
+  <div class="btn-row" style="margin:12px 0"><a class="btn" href="#add">${icon('plus')} Add</a><a class="btn ghost" href="#rx">${icon('doc')} Review Rx</a><button class="btn quiet" data-action="recheck">Safety check</button></div>
   <div id="agent-steps"></div>
   <div class="stack">${v.results.map((r) => {
     const e = state.meds.find((m) => m.id === r.entryId);
     const sched = buildSchedule([e], state.profile).map((d) => fmt12(d.time)).join(', ');
     return `<button class="card row" style="width:100%;text-align:left;cursor:pointer" data-action="med-detail" data-id="${e.id}">
       <span class="score ${r.band.key}">${r.score === null ? '?' : r.score + '%'}</span>
-      <span class="grow"><b>${esc(e.name)} ${esc(e.strength)}${doseUnit(e.medId)}</b>${e.brand ? ` <span class="muted small">(${esc(e.brand)})</span>` : ''}<br>
-      <span class="small muted">${e.verified === false ? '<b style="color:var(--warn)">Dose &amp; timing not confirmed - no reminders</b>' : esc(sched)} · ${esc(mealText(e.meal))} · ${e.stock ?? '-'} left</span><br>
-      <span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span></span>
+      <span class="grow"><b>${esc(e.name)} ${esc(e.strengthText || (e.strength ? `${e.strength}${doseUnit(e.medId)}` : ''))}</b>${e.brand ? ` <span class="muted small">(${esc(e.brand)})</span>` : ''}<br>
+      <span class="small muted">${e.verified === false ? '<b style="color:var(--warn)">Dose &amp; timing not confirmed - no reminders</b>' : esc(sched || 'As prescribed (no daily reminder)')} · ${esc(mealText(e.meal))} · ${e.stock ?? '-'} left</span><br>
+      <div class="chips" style="margin-top:6px"><span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span> ${vaultStatusBadges(e)}</div></span>
     </button>`;
   }).join('') || '<p class="muted">No medicines yet.</p>'}</div>`;
 }
@@ -217,7 +297,8 @@ function medDetail(id) {
   const med = getMedicine(e.medId);
   const r = validation().results.find((x) => x.entryId === id);
   sheet(`
-    <div class="row"><span class="score ${r.band.key}">${r.score === null ? '?' : r.score + '%'}</span><div><h2 style="margin:0">${esc(e.name)} ${esc(e.strength)}${doseUnit(e.medId)}</h2><span class="muted small">${esc(med?.class || '')}</span></div></div>
+    <div class="row"><span class="score ${r.band.key}">${r.score === null ? '?' : r.score + '%'}</span><div><h2 style="margin:0">${esc(e.name)} ${esc(e.strengthText || (e.strength ? `${e.strength}${doseUnit(e.medId)}` : ''))}</h2><span class="muted small">${esc(med?.class || '')}</span></div></div>
+    <div class="chips" style="margin-top:8px">${vaultStatusBadges(e)}</div>
     <p><span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span> <span class="small muted">${esc(r.band.action)}</span></p>
     <h3 style="margin-top:14px">What the agent checked</h3>
     ${r.issues.map((i) => `<div class="issue"><span class="b ${i.severity}"></span><span>${esc(i.text)}</span></div>`).join('')}
@@ -234,10 +315,15 @@ function medDetail(id) {
     <div class="btn-row" style="margin-top:18px"><button class="btn quiet" data-action="stock" data-id="${id}">Update stock</button><button class="btn danger" data-action="delete-med" data-id="${id}">Remove</button></div>
     <p class="disclaimer">Never stop or change a medicine without asking your doctor.</p>`);
   const name = med ? med.generic.split(' (')[0] : e.name;
-  retrieveForMedicine(name, { fetchImpl: native.httpFetch() }).then((res) => {
+  (async () => {
+    let res = await fetchMedicineEvidence(name, { base: getApiBase() });
+    if (!res) res = await retrieveForMedicine(name, { fetchImpl: native.httpFetch() });
+    if (res?.status) {
+      update((s) => { (s.evidenceCache ||= {})[id] = res.status; }, { push: false });
+    }
     const box = document.getElementById('live-evidence');
     if (box) box.innerHTML = evidenceHTML(res, 4);
-  });
+  })();
 }
 
 // Renders retrieved evidence: source, document title, real URL, passage, timestamp, verification flag.
@@ -246,7 +332,7 @@ function evidenceHTML(res, max = 4) {
   if (!res) return '';
   const attempts = (res.attempts || []).map((a) => `${a.source}: ${a.outcome}${a.httpStatus ? ` (HTTP ${a.httpStatus})` : ''}`).join(' · ');
   const dmBlocked = !native.isNative() && (res.attempts || []).some((a) => a.source === 'dailymed' && a.outcome === 'unavailable') && navigator.onLine;
-  const blockedNote = dmBlocked ? '<div class="small muted" style="margin-top:4px">DailyMed does not allow requests from web browsers (no CORS permission), so the web version cannot show official label sections. The Android app retrieves them.</div>' : '';
+  const blockedNote = dmBlocked ? '<div class="small muted" style="margin-top:4px">DailyMed blocks direct browser CORS requests; connect to the MedPay server or use the Android app to view full DailyMed label sections.</div>' : '';
   const shown = toCitations(res.evidence).filter((c) => validateCitation(c, res.evidence).valid);
   const pick = [...shown.filter((c) => c.source === 'medlineplus').slice(0, 1), ...shown.filter((c) => c.source === 'dailymed' && /interaction|warning|contraindication|dosage/i.test(c.section))].slice(0, max);
   const cards = pick.map((c) => `<div class="card" style="margin-top:8px;padding:12px">
@@ -267,7 +353,7 @@ function add() {
   const opts = MEDICINES.map((m) => `<option value="${esc(m.generic)}">${esc(m.brands.join(', '))}</option>`).join('');
   return `
   ${header('Add medicine')}
-  <div class="btn-row"><a class="btn ghost" href="#scan">${icon('camera')} Scan</a><a class="btn ghost" href="#voice">${icon('mic')} Speak</a></div>
+  <div class="btn-row"><a class="btn ghost" href="#scan">${icon('camera')} Scan</a><a class="btn ghost" href="#rx">${icon('doc')} Review Rx</a><a class="btn ghost" href="#voice">${icon('mic')} Speak</a></div>
   <div class="card" style="margin-top:14px">
     <label for="a-name">Medicine name or brand</label>
     <input id="a-name" list="medlist" placeholder="e.g. Glycomet or Metformin" autocomplete="off" />
@@ -331,10 +417,20 @@ function scan() {
   <p id="scan-status" class="small muted center" role="status" aria-live="polite" style="min-height:1.4em"></p>
   <div class="btn-row"><button class="btn" data-action="capture" id="cap-btn">${icon('camera')} Capture</button>
   <label class="btn ghost" style="margin:0">${icon('doc')} Upload photo<input id="scan-file" type="file" accept="image/*" capture="environment" class="hidden" /></label></div>
+  <button class="btn quiet block" style="margin-top:10px" data-action="goto" data-route="rx">${icon('doc')} Full Prescription Review (side-by-side verification)</button>
   <p class="small muted center">Text is read on your phone - the photo is not uploaded anywhere. Works best in good light with the name in focus.</p>`;
 }
 
 const unitOf = (med) => (med.doseUnit === 'mcg' ? 'mcg' : 'mg');
+
+function sourceToDataUrl(source) {
+  const w = source.videoWidth || source.naturalWidth || source.width;
+  const h = source.videoHeight || source.naturalHeight || source.height;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(source, 0, 0, w, h);
+  return c.toDataURL('image/png');
+}
 
 function scanSheet() {
   const { matches, text } = scanResult;
@@ -345,38 +441,46 @@ function scanSheet() {
   if (!matches.length) {
     sheet(`<span class="pill warn">No medicine name recognised</span>
       <h2>Could not read the label</h2>
-      <p class="muted">Hold the strip flat, in good light, with the brand name and strength inside the frame - then try again.</p>
+      <p class="muted">Hold the strip flat, in good light, with the brand name and strength inside the frame - or open the side-by-side Prescription Review.</p>
       ${picker('')}
-      <div class="stack" style="margin-top:16px"><button class="btn block" data-action="close-sheet">Try again</button><button class="btn ghost block" data-action="scan-add">Add selected medicine</button></div>${ocrBox}`);
+      <div class="stack" style="margin-top:16px">
+        <button class="btn block" data-action="scan-to-rx">${icon('doc')} Review as prescription photo</button>
+        <button class="btn ghost block" data-action="close-sheet">Try again</button>
+        <button class="btn quiet block" data-action="scan-add">Add selected medicine</button>
+      </div>${ocrBox}`);
     return;
   }
 
   if (matches.length > 1) {
-    sheet(`<span class="pill info">Prescription scan • ${matches.length} medicines found</span>
-      <h2>Which ones should be added?</h2>
-      <div class="stack">${matches.map((m, i) => {
+    sheet(`<span class="pill info">Prescription detected • ${matches.length} medicines</span>
+      <h2>Review prescription side-by-side</h2>
+      <p class="muted">This photo appears to list several medicines. Open Prescription Review to check each name, strength, dosage and frequency against the original photo before setting reminders.</p>
+      <div class="stack">${matches.map((m) => {
         const med = getMedicine(m.medId);
-        const have = state.meds.some((e) => e.medId === m.medId);
-        return `<label class="card row" style="margin:0;font-weight:400;cursor:pointer"><input type="checkbox" class="rx-pick" data-i="${i}" ${have ? '' : 'checked'} style="width:24px;min-height:24px" />
-          <span class="grow"><b>${esc(med.generic)} ${m.strength}${unitOf(med)}</b> <span class="pill ${m.confidence >= 80 ? 'good' : 'warn'}">${m.confidence}%</span><br>
-          <span class="small muted">Read as "${esc(m.found)}"${m.strengthFound ? '' : ' · strength not found, check it'}${have ? ' · already in your list' : ''}</span></span></label>`;
+        return `<div class="card row" style="margin:0"><span class="grow"><b>${esc(med.generic)}${m.strength != null ? ` ${m.strength}${unitOf(med)}` : ''}</b> <span class="pill ${m.confidence >= 80 ? 'good' : 'warn'}">${m.confidence}%</span><br>
+          <span class="small muted">Read as "${esc(m.found)}"${m.strengthFound ? '' : ' · strength not read'}</span></span></div>`;
       }).join('')}</div>
-      <button class="btn block" style="margin-top:16px" data-action="scan-add-all">Check & add selected</button>${ocrBox}`);
+      <div class="stack" style="margin-top:16px">
+        <button class="btn block" data-action="scan-to-rx">${icon('doc')} Open Prescription Review</button>
+        <button class="btn ghost block" data-action="close-sheet">Cancel</button>
+      </div>${ocrBox}`);
     return;
   }
 
   const guess = matches[0];
   const med = getMedicine(guess.medId);
   const inList = state.meds.find((m) => m.medId === med.id);
+  const strengthLabel = guess.strength != null ? `${guess.strength}${unitOf(med)}` : 'strength not read';
   sheet(`
     <span class="pill ${guess.confidence >= 80 ? 'info' : 'warn'}">Label Match • ${guess.confidence}% Confidence</span>
-    <h2 style="font-size:1.5em">${esc(med.generic)} ${guess.strength}${unitOf(med)}</h2>
+    <h2 style="font-size:1.5em">${esc(med.generic)} ${esc(strengthLabel)}</h2>
     <p class="small muted" style="margin-top:-6px">Read "${esc(guess.found)}" (${guess.kind === 'brand' ? 'brand name' : 'salt name'})${guess.strengthFound ? '' : ' · strength not printed clearly - please check'}</p>
     <div class="chips"><span class="pill info">${esc(mealText(med.meal))}</span>${med.precautions.avoid[0] ? `<span class="pill warn">Avoid: ${esc(med.precautions.avoid[0].split(' (')[0])}</span>` : ''}</div>
     ${picker(med.id)}
     <div class="stack" style="margin-top:16px">
       ${inList ? `<button class="btn block" data-action="scan-log" data-id="${inList.id}">Log Dose Taken Now</button>` : ''}
-      <button class="btn ${inList ? 'ghost' : ''} block" data-action="scan-add">Add to Daily Schedule</button>
+      <button class="btn ${inList ? 'ghost' : ''} block" data-action="scan-add">Check & add to schedule</button>
+      <button class="btn quiet block" data-action="scan-to-rx">Open Prescription Review</button>
     </div>${ocrBox}`);
 }
 
@@ -387,12 +491,13 @@ async function runScan(source, crop) {
   try {
     if (btn) btn.disabled = true;
     say('Reading the label...');
+    const imageDataUrl = sourceToDataUrl(source);
     const canvas = scanner.prepare(source, crop);
     const { text } = await scanner.readText(canvas, (m) => {
       if (m.status === 'recognizing text') say(`Reading the label... ${Math.round(m.progress * 100)}%`);
       else if (/loading|initializ/.test(m.status)) say('Getting the text reader ready (first time only)...');
     });
-    scanResult = { text, matches: scanner.matchText(text) };
+    scanResult = { text, matches: scanner.matchText(text), imageDataUrl };
     say(scanResult.matches.length ? '' : 'No medicine name found - try again');
     scanSheet();
   } catch (e) {
@@ -400,6 +505,49 @@ async function runScan(source, crop) {
   } finally {
     if (btn) btn.disabled = false;
   }
+}
+
+// ------------------------------------------------------------------ nearby pharmacies
+function pharmacies() {
+  const r = pharmState.results;
+  return `
+  ${header('Nearby Pharmacies')}
+  <p class="muted small">Find pharmacies around you using OpenStreetMap (no tracking, no API key required).</p>
+  <div class="card stack" style="margin-top:10px">
+    <button class="btn block" data-action="pharm-gps" ${pharmState.loading ? 'disabled' : ''}>${icon('map')} ${pharmState.loading ? 'Finding nearby pharmacies...' : 'Use my current location (GPS)'}</button>
+    <div class="row">
+      <input id="pharm-q" placeholder="Or enter area / city / PIN code" value="${esc(pharmState.placeLabel)}" />
+      <select id="pharm-radius" style="max-width:115px">
+        ${[1000, 3000, 5000].map((m) => `<option value="${m}" ${pharmState.radius === m ? 'selected' : ''}>${m / 1000} km</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn ghost block" data-action="pharm-search" ${pharmState.loading ? 'disabled' : ''}>Search area</button>
+  </div>
+  ${pharmState.searchMatches?.length ? `<div class="card" style="margin-top:12px"><div class="small muted" style="margin-bottom:6px">Select location:</div><div class="stack">${pharmState.searchMatches.map((m, i) => `<button class="btn quiet sm block" style="justify-content:flex-start;text-align:left;height:auto;padding:8px 12px" data-action="pharm-pick" data-i="${i}">${esc(m.displayName)}</button>`).join('')}</div></div>` : ''}
+  ${pharmState.error ? `<div class="card" style="background:var(--warn-soft);border-color:transparent;margin-top:12px"><b>${esc(pharmState.error)}</b>${pharmState.fallbackMapsUrl ? `<div style="margin-top:8px"><a class="btn sm" href="${esc(pharmState.fallbackMapsUrl)}" target="_blank" rel="noopener">Search on Google Maps</a></div>` : ''}</div>` : ''}
+  ${r ? `
+    <div class="row between" style="margin-top:16px">
+      <h2 style="margin:0">${r.length} pharmac${r.length === 1 ? 'y' : 'ies'} found</h2>
+      <span class="small muted">${esc(pharmState.source)}</span>
+    </div>
+    <div class="stack" style="margin-top:10px">
+      ${r.map((p) => `
+      <div class="card pharm-card">
+        <div class="row between">
+          <b>${esc(p.name)}</b>
+          <div class="row" style="gap:6px">
+            ${p.open24x7 ? '<span class="pill good">24/7</span>' : ''}
+            <span class="pill info">${p.distanceMeters < 1000 ? `${p.distanceMeters} m` : `${p.distanceKm} km`}</span>
+          </div>
+        </div>
+        ${p.address ? `<div class="small muted" style="margin-top:4px">${esc(p.address)}</div>` : ''}
+        ${p.openingHours ? `<div class="small muted" style="margin-top:2px">Hours: ${esc(p.openingHours)}</div>` : ''}
+        <div class="btn-row" style="margin-top:10px">
+          <a class="btn sm" href="${esc(p.directionsUrl)}" target="_blank" rel="noopener">${icon('map', 15)} Directions</a>
+          ${p.phone ? `<a class="btn sm ghost" href="tel:${esc(p.phone.replace(/\s+/g, ''))}">${icon('phone', 15)} Call</a>` : ''}
+        </div>
+      </div>`).join('') || `<div class="card"><p class="muted">No pharmacies listed in OpenStreetMap within ${pharmState.radius / 1000} km here.</p>${pharmState.fallbackMapsUrl ? `<a class="btn sm" href="${esc(pharmState.fallbackMapsUrl)}" target="_blank" rel="noopener">Open in Google Maps</a>` : ''}</div>`}
+    </div>` : ''}`;
 }
 
 // ------------------------------------------------------------------ voice
@@ -491,9 +639,57 @@ function nutrientSheet(id) {
     <p class="disclaimer">Values are approximate (Indian Food Composition Tables, ICMR-NIN).</p>`);
 }
 
-// ------------------------------------------------------------------ AI helper
+// ------------------------------------------------------------------ AI helper (Gemini + offline fallback)
+function geminiBubble(res, i) {
+  const a = res.answer || {};
+  const evList = res.evidence || [];
+  const pr = res.proposal;
+  return `<div class="bubble ai agent-card">
+    <div class="row between" style="margin-bottom:6px"><span class="pill info">${icon('ai', 13)} ${esc(res.model || 'Gemini AI')}</span><span class="pill warn">Needs doctor/pharmacist check</span></div>
+    <div>${esc(a.summary || '')}</div>
+    ${a.ai_explanation ? `<div class="why"><b>Plain explanation:</b> ${esc(a.ai_explanation)}</div>` : ''}
+
+    ${a.supported_facts?.length ? `<div style="margin-top:10px"><b class="small">Facts from official sources:</b>${a.supported_facts.map((f) => `<div class="issue"><span class="b ok"></span><span>${esc(f.text)} ${f.evidence_ids.map((id) => `<span class="pill info" style="font-size:.7em">${esc(id)}</span>`).join(' ')}</span></div>`).join('')}</div>` : ''}
+
+    ${a.warnings?.length ? `<div class="stack" style="margin-top:10px">${a.warnings.map((w) => `
+      <div class="warn-card ${w.status === 'verified' ? 'verified' : 'unverified'}">
+        <div class="row between" style="margin-bottom:4px">
+          <span class="pill ${w.level === 'urgent' ? 'bad' : 'warn'}">${esc(w.level || 'caution')}</span>
+          <span class="pill ${w.status === 'verified' ? 'good' : 'grey'}">${w.status === 'verified' ? 'Verified in official label' : 'Unverified'}</span>
+        </div>
+        <div class="small">${esc(w.text)} ${w.evidence_ids?.map((id) => `<span class="pill info" style="font-size:.7em">${esc(id)}</span>`).join(' ') || ''}</div>
+      </div>`).join('')}</div>` : ''}
+
+    ${a.unverified?.length ? `<div class="card" style="margin-top:10px;padding:10px;background:var(--surface-2)"><b class="small">Could not verify from retrieved sources:</b><ul class="small" style="margin:4px 0 0;padding-left:18px">${a.unverified.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></div>` : ''}
+    ${a.needs_confirmation?.length ? `<div class="card" style="margin-top:8px;padding:10px;background:var(--warn-soft);border-color:transparent"><b class="small">Ask your doctor / pharmacist:</b><ul class="small" style="margin:4px 0 0;padding-left:18px">${a.needs_confirmation.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></div>` : ''}
+    ${a.missing_details?.length ? `<div class="card" style="margin-top:8px;padding:10px"><b class="small">Missing details (not scheduled):</b><ul class="small" style="margin:4px 0 0;padding-left:18px">${a.missing_details.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></div>` : ''}
+
+    ${pr ? `
+      <div class="card soft" style="margin-top:12px;padding:12px">
+        <b>Proposed Daily Schedule</b>
+        ${pr.schedule?.length ? `<div class="stack" style="margin-top:6px">${pr.schedule.map((s) => `<div class="small"><b>${esc(fmt12(s.time))}</b> · ${esc(s.name)}${s.strength ? ` ${esc(s.strength)}` : ''} (${esc(s.food || 'any')})</div>`).join('')}</div>` : '<p class="small muted">No complete medicine details could be scheduled yet.</p>'}
+        ${pr.excluded?.length ? `<div class="small" style="color:var(--warn);margin-top:8px"><b>Not scheduled:</b> ${pr.excluded.map((x) => `${esc(x.name)} (${esc(x.reason)})`).join('; ')}</div>` : ''}
+        ${pr.schedule?.length && res.proposalState === 'pending' ? `<div class="btn-row" style="margin-top:10px"><button class="btn sm" data-action="ai-proposal-approve" data-i="${i}">Approve &amp; set reminders</button><button class="btn sm ghost" data-action="ai-proposal-reject" data-i="${i}">Reject</button></div>` : ''}
+        ${res.proposalState === 'approved' ? '<div class="small" style="color:var(--good);margin-top:8px">✓ Approved and saved to your Medicine Vault &amp; reminders.</div>' : ''}
+        ${res.proposalState === 'rejected' ? '<div class="small muted" style="margin-top:8px">Schedule rejected — nothing changed.</div>' : ''}
+      </div>` : ''}
+
+    ${evList.length ? `<details style="margin-top:10px"><summary class="small"><b>Official evidence retrieved (${evList.length})</b></summary><div class="stack" style="margin-top:8px">${evList.map((e) => `
+      <div class="ev-card">
+        <div><span class="pill info">${esc(e.id)}</span> <b>${esc(e.sourceName)}</b> · <span class="muted small">${esc(e.section)}</span></div>
+        <div class="small" style="margin-top:4px"><b>${esc(e.title)}</b></div>
+        <div class="why small">"${esc(e.passage)}"</div>
+        <div class="small muted" style="margin-top:4px"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a></div>
+      </div>`).join('')}</div></details>` : ''}
+
+    ${(res.tool_calls?.length || a.grounding_notes?.length) ? `<details style="margin-top:6px"><summary class="small muted">Tools &amp; safety checks (${res.tool_calls?.length || 0})</summary><div class="steps">${(res.tool_calls || []).map((t) => `<div><code>${esc(t.name)}</code> → ${esc(t.status)}</div>`).join('')}${(a.grounding_notes || []).map((g) => `<div style="color:var(--warn)">${esc(g)}</div>`).join('')}</div></details>` : ''}
+  </div>`;
+}
+
 function aiBubble(res, i) {
-  return `<div class="bubble ai">${esc(res.reply)}
+  if (res.loading) return '<div class="bubble ai muted">Checking official medical sources...</div>';
+  if (res.gemini) return geminiBubble(res, i);
+  return `<div class="bubble ai">${res.fallbackNote ? `<div class="small muted" style="margin-bottom:6px">${esc(res.fallbackNote)}</div>` : ''}${esc(res.reply)}
     ${res.why ? `<div class="why"><b>Why:</b> ${esc(res.why)}</div>` : ''}
     ${res.sources ? `<div class="small" style="margin-top:6px">${res.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ')}</div>` : ''}
     ${res.live ? `<div style="margin-top:8px">${res.liveResult ? liveCheckHTML(res) : '<span class="small muted">Retrieving official sources...</span>'}</div>` : ''}
@@ -507,18 +703,76 @@ const actionLabel = (a) => ({ reminders: 'Approve & set reminders', add: 'Add to
 
 function helper() {
   const prompts = ['I have BP + diabetes meds - make a simple schedule + precautions', 'Is ibuprofen safe for me?', 'I took my sugar pill', 'What should I eat for B12?'];
+  const badge = agentHealth?.gemini
+    ? `<span class="pill good">${icon('ai', 13)} Gemini AI connected</span>`
+    : `<span class="pill grey">Offline rule-based mode</span>`;
   return `
-  ${header('AI Helper')}
-  <p class="muted small">Give a goal in your own words. The helper uses app tools (match, check, schedule, diet) and always asks before acting.</p>
+  <div class="row between" style="margin-bottom:6px"><div class="row"><a class="icon-btn" href="#home" aria-label="Back">${icon('back')}</a><h1 style="margin:0;font-size:1.35em">AI Helper</h1></div>${badge}</div>
+  <p class="muted small">Ask about your medicines, interactions, diet or schedule. Answers are grounded in DailyMed, MedlinePlus, CDSCO &amp; ICMR-NIN/WHO.</p>
   <div class="chips" style="margin:10px 0">${prompts.map((p) => `<button class="chip" data-action="ai-prompt" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}</div>` : aiBubble(m, i))).join('')}</div>
-  <div class="row" style="margin-top:14px"><input id="ai-text" placeholder="Ask MedPay..." /><button class="btn sm" data-action="ai-send">Send</button><button class="icon-btn" data-action="ai-mic" aria-label="Speak">${icon('mic')}</button></div>`;
+  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}${m.hasPhoto ? '<div class="small muted" style="margin-top:4px">[Prescription photo attached]</div>' : ''}</div>` : aiBubble(m, i))).join('')}</div>
+  ${agentPendingImg ? `<div class="card row between" style="margin-top:10px;padding:8px 12px"><span class="small">Prescription photo ready to send</span><button class="btn sm quiet" data-action="ai-clear-photo">Remove</button></div>` : ''}
+  <div class="row" style="margin-top:14px">
+    <label class="icon-btn" title="Attach prescription photo" style="margin:0;cursor:pointer">${icon('camera')}<input id="ai-file" type="file" accept="image/*" class="hidden" /></label>
+    <input id="ai-text" placeholder="Ask MedPay..." ${agentBusy ? 'disabled' : ''} />
+    <button class="btn sm" data-action="ai-send" ${agentBusy ? 'disabled' : ''}>Send</button>
+    <button class="icon-btn" data-action="ai-mic" aria-label="Speak">${icon('mic')}</button>
+  </div>`;
 }
 
-function askHelper(text) {
-  if (!text) return;
-  chat.push({ me: true, text });
-  const res = interpret(text, state);
+async function askHelper(text) {
+  const img = agentPendingImg;
+  const q = String(text || '').trim();
+  if (!q && !img) return;
+  let fallbackReason = '';
+  agentPendingImg = null;
+  chat.push({ me: true, text: q || 'Please read this prescription photo.', hasPhoto: !!img });
+
+  if (!agentHealth) agentHealth = await checkHealth({ base: getApiBase() });
+
+  if (agentHealth?.gemini) {
+    agentBusy = true;
+    const history = chat.slice(0, -1).filter((m) => m.me || m.gemini).slice(-6).map((m) => ({ role: m.me ? 'user' : 'model', text: m.me ? m.text : (m.answer?.summary || '') }));
+    const placeholder = { loading: true };
+    chat.push(placeholder);
+    render();
+    const res = await askAgent({
+      message: q || 'Transcribe this prescription photo carefully.',
+      history,
+      profile: state.profile,
+      medicines: state.meds,
+      image: img,
+      sessionId: activePatientId() || 'local',
+    }, { base: getApiBase() });
+    agentBusy = false;
+    const idx = chat.indexOf(placeholder);
+    if (res.status === 'ok') {
+      chat[idx] = { gemini: true, ...res, proposalState: 'pending' };
+      if (res.answer?.warnings?.length) {
+        update((s) => {
+          s.agentWarnings = [...(s.agentWarnings || []), ...res.answer.warnings.map((w) => ({ ...w, at: new Date().toISOString(), question: q }))].slice(-20);
+        });
+      }
+      render();
+      setTimeout(() => document.getElementById('ai-chat')?.lastElementChild?.scrollIntoView({ behavior: 'smooth' }), 50);
+      return;
+    }
+    chat.splice(idx, 1);
+    if (img) {
+      chat.push({ reply: `${res.message || 'AI server is unavailable.'} Use Prescription Review (#rx) to scan photos offline on your device.`, action: { type: 'goto', route: 'rx' } });
+      render();
+      return;
+    }
+    fallbackReason = `AI server unavailable (${res.message || res.code}) — using offline rule engine:`;
+  } else if (img) {
+    chat.push({ reply: 'Gemini server is offline. Opening Prescription Review to read the photo on your device.', action: { type: 'goto', route: 'rx' } });
+    setPendingRxPhoto(img);
+    render();
+    return;
+  }
+
+  const res = interpret(q, state);
+  if (fallbackReason) res.fallbackNote = fallbackReason;
   if (res.action?.type === 'log') {
     const entry = state.meds.find((m) => m.id === res.action.entryId);
     const dose = todayStatus(state).find((d) => d.entryId === entry.id && !['taken', 'skipped'].includes(d.status)) || todayStatus(state).find((d) => d.entryId === entry.id);
@@ -531,7 +785,6 @@ function askHelper(text) {
   if (res.live) {
     retrieveForMedicine(res.live.medicine, { fetchImpl: native.httpFetch() }).then((r) => {
       res.liveResult = r;
-      // Check each current medicine against the retrieved label; absence is never reported as safe.
       res.labelChecks = r.evidence.length ? res.live.compareWith.filter((n) => n.toLowerCase() !== res.live.medicine.toLowerCase()).map((n) => {
         const check = checkInteractionInEvidence(r.evidence, n);
         const local = res.live.localInteractions.some((t) => t.toLowerCase().includes(n.toLowerCase()));
@@ -555,10 +808,30 @@ function liveCheckHTML(res) {
 // ------------------------------------------------------------------ profile & summary
 function profileView() {
   const p = state.profile;
+  const auth = authClient.getAuth();
   const sw = (on, act) => `<button class="switch ${on ? 'on' : ''}" data-action="${act}" role="switch" aria-checked="${on}"></button>`;
   return `
   <div class="row"><div class="avatar" style="width:64px;height:64px;font-size:1.4em">${esc(initials(p.name))}</div><div><h1 style="margin:0">${esc(p.name)}</h1><span class="muted">${esc(p.age)} yrs · ${esc(p.conditions.map((c) => CONDITIONS.find((x) => x.id === c)?.label).join(', '))}</span></div></div>
+
   <div class="card" style="margin-top:16px">
+    <div class="row between">
+      <b>Account &amp; Database Sync</b>
+      <span class="pill ${auth?.token ? (syncStatus === 'synced' ? 'good' : 'warn') : 'grey'}">${auth?.token ? esc(syncStatus) : 'Local only'}</span>
+    </div>
+    ${auth?.user ? `
+      <p class="small muted" style="margin:6px 0">${esc(auth.user.name)} (${esc(auth.user.role)}) · +91 ${esc(auth.user.phone)}</p>
+      ${auth.user.linkCode ? `<div class="why row between"><span>Caregiver Link Code: <b style="letter-spacing:1px">${esc(auth.user.linkCode)}</b></span><button class="btn sm quiet" data-action="copy-link-code" data-code="${esc(auth.user.linkCode)}">Copy</button></div>` : ''}
+      ${auth.user.role === 'caregiver' ? `
+        <div class="row" style="margin-top:10px"><input id="link-code-inp" placeholder="Enter senior's MP-... code" style="text-transform:uppercase" /><button class="btn sm" data-action="link-patient-code">Link</button></div>
+      ` : ''}
+      <div class="btn-row" style="margin-top:10px"><button class="btn sm ghost" data-action="sync-now">Sync now</button><button class="btn sm quiet" data-action="auth-logout">Sign out</button></div>
+    ` : `
+      <p class="small muted" style="margin:6px 0">Data is saved on this device. Sign in to sync with SQLite database and link your caregiver.</p>
+      <button class="btn sm" data-action="go-login">Sign in / Create account</button>
+    `}
+  </div>
+
+  <div class="card" style="margin-top:14px">
     <div class="row between"><span>Dark theme</span>${sw(state.settings.theme === 'dark', 'theme')}</div>
     <div class="row between" style="margin-top:14px"><span>Senior Mode (large text, voice)</span>${sw(p.mode === 'senior', 'toggle-senior')}</div>
     <div class="row between" style="margin-top:14px"><span>Reminder notifications</span><button class="btn sm ghost" data-action="notif">${'Notification' in window && Notification.permission === 'granted' ? 'Test' : 'Enable'}</button></div>
@@ -566,17 +839,26 @@ function profileView() {
     <div class="row between" style="margin-top:14px"><span>Lock app when opened<br><span class="small muted">Ask for fingerprint / PIN every time MedPay opens</span></span>${sw(!!state.settings.lockOnOpen, 'toggle-lock')}</div>
     <div class="row between" style="margin-top:14px"><span>Offline mode<br><span class="small muted">${native.isNative() ? 'Built in - the app runs fully from the phone' : 'Schedule, precautions and diet work without internet'}</span></span><span class="pill ${navigator.onLine ? 'good' : 'warn'}">${navigator.onLine ? 'Online' : 'Offline now'}</span></div>
   </div>
+
   <h2>Caregiver safety rules ${state.settings.biometric ? icon('shield', 18) : ''}</h2>
   <div class="card">
     <div class="row between"><span><b>Missed-dose escalation</b><br><span class="small muted">Alert ${esc(p.caregiver?.name || 'caregiver')} if a critical BP/heart dose is missed for more than ${state.settings.escalateAfter} min</span></span>${sw(state.settings.escalation, 'toggle-escalation')}</div>
   </div>
+
+  <details class="card" style="margin-top:14px">
+    <summary class="small"><b>Backend Server URL</b> (${esc(getApiBase() || 'same origin')})</summary>
+    <p class="small muted" style="margin:6px 0">For the Android APK or GitHub Pages, set your hosted MedPay backend URL so Gemini AI and sync work remotely.</p>
+    <div class="row"><input id="cfg-api-base" value="${esc(getApiBase())}" placeholder="https://your-medpay-server.example.com" /><button class="btn sm" data-action="save-api-base">Save</button></div>
+  </details>
+
   <div class="stack" style="margin-top:16px">
-    <a class="btn block" href="#summary">${icon('doc')} Health summary for doctor</a>
+    <a class="btn block" href="#pharmacies">${icon('map')} Find nearby pharmacies</a>
+    <a class="btn ghost block" href="#summary">${icon('doc')} Health summary for doctor</a>
     <a class="btn ghost block" href="portal.html" target="_blank">Open caregiver web portal</a>
     <button class="btn quiet block" data-action="edit-profile">Edit health profile</button>
     <button class="btn quiet block" data-action="reset">Reset app</button>
   </div>
-  <p class="disclaimer">Data stays on this device (offline-first). Demo build v0.1.</p>`;
+  <p class="disclaimer">Offline-first local store with optional SQLite sync. Demo build v0.2.</p>`;
 }
 
 function summaryText() {
@@ -624,19 +906,107 @@ function logDose(key, via = 'tap') {
   });
 }
 
+async function loadPharmaciesAt(lat, lon, label = '') {
+  const rEl = document.getElementById('pharm-radius');
+  const radius = rEl ? Number(rEl.value) || 3000 : pharmState.radius;
+  pharmState = { ...pharmState, loading: true, error: '', coords: { lat, lon }, placeLabel: label, radius, searchMatches: [] };
+  render();
+  const res = await fetchNearbyPharmacies({ lat, lon, radius }, { base: getApiBase() });
+  pharmState = {
+    ...pharmState,
+    loading: false,
+    results: res.pharmacies || [],
+    error: res.status === 'ok' ? '' : (res.message || 'Could not load nearby pharmacies.'),
+    fallbackMapsUrl: res.fallbackMapsUrl || `https://www.google.com/maps/search/pharmacy/@${lat},${lon},15z`,
+    source: res.source || 'OpenStreetMap',
+  };
+  render();
+}
+
 const actions = {
-  'send-otp': () => {
-    const ph = document.getElementById('phone').value.replace(/\D/g, '');
-    if (ph.length !== 10) return toast('Enter a 10-digit phone number');
-    draft.phone = `+91 ${ph}`; otpSent = true; render();
-    document.querySelector('.otp-d')?.focus();
+  ...rxActions,
+  'auth-tab': (el) => { authTab = el.dataset.tab; authErr = ''; render(); },
+  'auth-login': async () => {
+    const phone = document.getElementById('auth-phone')?.value || '';
+    const password = document.getElementById('auth-pass')?.value || '';
+    authBusy = true; authErr = ''; render();
+    try {
+      const a = await authClient.login({ phone, password });
+      setActivePatientId(a.user.role === 'caregiver' ? (a.linkedPatients?.[0]?.id || null) : a.user.id);
+      await hydrateFromServer();
+      authBusy = false;
+      toast(`Signed in as ${a.user.name}`);
+      if (state.profile) go('home');
+      else if (a.user.role === 'caregiver' && !a.linkedPatients?.length) render();
+      else { draft.mode = a.user.role; draft.name = a.user.name; draft.phone = `+91 ${a.user.phone}`; go('setup'); }
+    } catch (e) {
+      authBusy = false; authErr = e.message; render();
+    }
   },
-  'verify-otp': () => {
-    const code = [...document.querySelectorAll('.otp-d')].map((i) => i.value).join('');
-    if (code !== '4829') return toast('Wrong OTP. Demo OTP is 4829');
-    go('mode');
+  'auth-register': async () => {
+    const name = document.getElementById('reg-name')?.value || '';
+    const phone = document.getElementById('reg-phone')?.value || '';
+    const password = document.getElementById('reg-pass')?.value || '';
+    const linkCode = document.getElementById('reg-link')?.value || '';
+    authBusy = true; authErr = ''; render();
+    try {
+      const a = await authClient.register({ name, phone, password, role: draft.mode, linkCode });
+      setActivePatientId(a.user.role === 'caregiver' ? (a.linkedPatients?.[0]?.id || null) : a.user.id);
+      await hydrateFromServer();
+      authBusy = false;
+      toast('Account created');
+      if (state.profile) go('home');
+      else if (a.user.role === 'caregiver' && !a.linkedPatients?.length) render();
+      else { draft.name = a.user.name; draft.phone = `+91 ${a.user.phone}`; go('setup'); }
+    } catch (e) {
+      authBusy = false; authErr = e.message; render();
+    }
   },
-  demo: () => { loadDemo(); toast('Demo loaded: Ramesh Sharma, 72'); go('home'); },
+  'auth-link-initial': async () => {
+    const linkCode = document.getElementById('cg-link-code')?.value || '';
+    const relation = document.getElementById('cg-link-rel')?.value || '';
+    authBusy = true; authErr = ''; render();
+    try {
+      const r = await authClient.linkPatient({ linkCode, relation });
+      setActivePatientId(r.patient.id);
+      await hydrateFromServer(r.patient.id);
+      authBusy = false;
+      toast(`Linked to ${r.patient.name}`);
+      if (state.profile) go('home');
+      else { draft.mode = 'caregiver'; draft.name = r.patient.name; go('setup'); }
+    } catch (e) {
+      authBusy = false; authErr = e.message; render();
+    }
+  },
+  'auth-logout': async () => { await authClient.logout(); toast('Signed out'); render(); },
+  'go-login': () => go('login'),
+  'offline-local': () => { authErr = ''; go('mode'); },
+  'copy-link-code': async (el) => { await navigator.clipboard?.writeText(el.dataset.code).catch(() => {}); toast(`Link code ${el.dataset.code} copied`); },
+  'link-patient-code': async () => {
+    const code = document.getElementById('link-code-inp')?.value.trim();
+    if (!code) return toast('Enter a link code');
+    try {
+      const r = await authClient.linkPatient({ linkCode: code });
+      setActivePatientId(r.patient.id);
+      await hydrateFromServer(r.patient.id);
+      toast(`Linked to ${r.patient.name}`);
+      render();
+    } catch (e) { toast(e.message); }
+  },
+  'sync-now': async () => {
+    const r = await hydrateFromServer();
+    toast(r.synced ? 'Synced with server' : `Sync failed: ${r.error || 'offline'}`);
+  },
+  'save-api-base': () => {
+    try {
+      const val = document.getElementById('cfg-api-base')?.value || '';
+      setApiBase(val);
+      agentHealth = null;
+      toast(val ? 'Backend server URL saved' : 'Using default same-origin server');
+      render();
+    } catch (e) { toast(e.message); }
+  },
+  demo: () => { authClient.clearAuth(); loadDemo(); toast('Demo loaded: Ramesh Sharma, 72'); go('home'); },
   'pick-mode': (el) => { draft.mode = el.dataset.mode; render(); },
   'to-setup': () => go('setup'),
   chip: (el) => {
@@ -687,9 +1057,37 @@ const actions = {
       return `<div class="card"><div class="row between"><b>${esc(m.name)} ${esc(m.strength)}${doseUnit(m.medId)}</b><span class="pill ${days <= 5 ? 'bad' : days <= 10 ? 'warn' : 'good'}">${days} days</span></div>
         <div style="height:8px;background:var(--surface-2);border-radius:8px;margin:10px 0"><div style="height:8px;width:${pct}%;background:${days <= 5 ? 'var(--bad)' : 'var(--primary)'};border-radius:8px"></div></div>
         <span class="small muted">${m.stock ?? 0} pills left</span> ${days <= 5 ? `<button class="btn sm" data-action="refill" data-id="${m.id}">Request refill</button>` : ''}</div>`;
-    }).join('')}</div><p class="disclaimer">A refill request notifies your caregiver - nothing is ordered or paid automatically.</p>`);
+    }).join('')}</div>
+    <button class="btn ghost block" style="margin-top:12px" data-action="goto-pharmacies">${icon('map')} Find nearby pharmacies</button>
+    <p class="disclaimer">A refill request notifies your caregiver - nothing is ordered or paid automatically.</p>`);
   },
+  'goto-pharmacies': () => { closeSheet(); go('pharmacies'); },
   refill: (el) => { update((st) => { st.reports.push({ type: 'refill', entryId: el.dataset.id, date: today(), at: new Date().toISOString(), text: `Refill requested: ${st.meds.find((m) => m.id === el.dataset.id).name}` }); }); closeSheet(); toast('Refill request sent to caregiver'); },
+  'pharm-gps': async () => {
+    pharmState = { ...pharmState, loading: true, error: '' }; render();
+    try {
+      const { lat, lon } = await getCurrentPosition();
+      await loadPharmaciesAt(lat, lon, 'Current GPS location');
+    } catch (e) {
+      pharmState = { ...pharmState, loading: false, error: e.message }; render();
+    }
+  },
+  'pharm-search': async () => {
+    const q = document.getElementById('pharm-q')?.value.trim();
+    const radius = Number(document.getElementById('pharm-radius')?.value) || 3000;
+    if (!q || q.length < 2) return toast('Enter an area, city or PIN code');
+    pharmState = { ...pharmState, loading: true, error: '', placeLabel: q, radius, searchMatches: [] }; render();
+    const geo = await searchLocation(q, { base: getApiBase() });
+    if (geo.status !== 'ok' || !geo.results?.length) {
+      pharmState = { ...pharmState, loading: false, error: geo.message || `No location matched "${q}".` }; render(); return;
+    }
+    if (geo.results.length === 1) await loadPharmaciesAt(geo.results[0].lat, geo.results[0].lon, geo.results[0].displayName);
+    else { pharmState = { ...pharmState, loading: false, searchMatches: geo.results }; render(); }
+  },
+  'pharm-pick': async (el) => {
+    const m = pharmState.searchMatches[+el.dataset.i];
+    if (m) await loadPharmaciesAt(m.lat, m.lon, m.displayName);
+  },
   sos: () => {
     const c = state.profile.caregiver || {};
     sheet(`<h2 style="margin-top:0">Caregiver SOS</h2><p>Alert ${esc(c.name || 'your caregiver')} ${c.relation ? `(${esc(c.relation)})` : ''} now?</p>
@@ -708,7 +1106,7 @@ const actions = {
     const opt = (v, sel, label = v) => `<option value="${v}" ${String(v) === String(sel) ? 'selected' : ''}>${label}</option>`;
     sheet(`<h2 style="margin-top:0">Confirm ${esc(e.name)}</h2>
       <p class="muted small">Copy these from your prescription or the doctor's instructions. MedPay will not guess a dose or schedule.</p>
-      <label for="c-str">Strength</label><select id="c-str">${(med?.strengths || [e.strength]).map((s) => opt(s, e.strength, `${s} ${doseUnit(e.medId)}`)).join('')}</select>
+      <label for="c-str">Strength</label><select id="c-str">${(med?.strengths || [e.strength]).filter((x) => x !== '' && x != null).map((s) => opt(s, e.strength, `${s} ${doseUnit(e.medId)}`)).join('') || '<option value="">Not listed</option>'}</select>
       <label for="c-times">Times a day (as prescribed)</label><select id="c-times">${[1, 2, 3].map((n) => opt(n, e.times)).join('')}</select>
       <label for="c-meal">How the doctor said to take it</label><select id="c-meal">${['after', 'before', 'with', 'empty', 'any'].map((m) => opt(m, e.meal, mealText(m))).join('')}</select>
       <button class="btn block" style="margin-top:16px" data-action="confirm-med-save" data-id="${e.id}">Save and start reminders</button>`);
@@ -716,8 +1114,10 @@ const actions = {
   'confirm-med-save': (el) => {
     update((s) => {
       const e = s.meds.find((m) => m.id === el.dataset.id);
-      e.strength = +document.getElementById('c-str').value; e.times = +document.getElementById('c-times').value;
+      e.strength = +document.getElementById('c-str').value || e.strength;
+      e.times = +document.getElementById('c-times').value;
       e.meal = document.getElementById('c-meal').value; e.doctorMeal = e.meal; e.verified = true; e.slots = null;
+      if (e.source === 'prescription') e.rxStatus = 'verified';
     });
     closeSheet(); toast('Confirmed - reminders are on for this medicine'); syncReminders();
   },
@@ -748,7 +1148,12 @@ const actions = {
   capture: () => {
     const video = document.getElementById('cam');
     if (!video?.videoWidth) return toast('Camera is not on - use "Upload photo" instead');
-    runScan(video, { x: 0.1, y: 0.12, w: 0.8, h: 0.76 }); // the framed area, with a little margin
+    runScan(video, { x: 0.1, y: 0.12, w: 0.8, h: 0.76 });
+  },
+  'scan-to-rx': () => {
+    if (scanResult?.imageDataUrl) setPendingRxPhoto(scanResult.imageDataUrl);
+    closeSheet();
+    go('rx');
   },
   'scan-log': (el) => {
     const dose = todayStatus(state).find((d) => d.entryId === el.dataset.id && !['taken'].includes(d.status));
@@ -759,7 +1164,6 @@ const actions = {
     const id = document.getElementById('scan-fix').value;
     const med = getMedicine(id);
     closeSheet();
-    // The scan only identifies the medicine; the user confirms dose and timing in the form before anything is saved.
     go(`add?name=${encodeURIComponent(med.generic.split(' (')[0])}`);
     toast('Check the strength and timing against your prescription, then save');
   },
@@ -770,12 +1174,10 @@ const actions = {
     const ids = picks.map(() => uid());
     update((s) => picks.forEach((m, i) => {
       const med = getMedicine(m.medId);
-      // verified:false = no reminders until the user confirms dose and timing (scan gives only name + strength).
-      s.meds.push({ id: ids[i], medId: m.medId, name: med.generic.split(' (')[0], strength: m.strength, times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'rx-scan', verified: false });
+      s.meds.push({ id: ids[i], medId: m.medId, name: med.generic.split(' (')[0], strength: m.strength ?? '', times: null, meal: 'any', stock: 30, source: 'prescription', addedVia: 'rx-scan', verified: false });
     }));
-    const fresh = validation().conflicts.find((c) => ids.includes(c.a) || ids.includes(c.b));
-    if (fresh) conflictSheet(fresh);
-    else { toast(`${picks.length} medicine(s) added - confirm each dose & timing in the Vault to start reminders`); go('vault'); }
+    toast(`${picks.length} medicine(s) added - confirm each dose & timing in the Vault to start reminders`);
+    go('vault');
     syncReminders();
   },
   listen: async () => {
@@ -806,8 +1208,66 @@ const actions = {
     closeSheet(); toast(`${f.name} added to today`);
   },
   'ai-prompt': (el) => askHelper(el.dataset.text),
-  'ai-send': () => askHelper(document.getElementById('ai-text').value.trim()),
+  'ai-send': () => { const inp = document.getElementById('ai-text'); const v = inp?.value.trim() || ''; if (inp) inp.value = ''; askHelper(v); },
+  'ai-clear-photo': () => { agentPendingImg = null; render(); },
   'ai-mic': async () => { try { toast('Listening...'); askHelper(await native.listen(lang())); } catch (e) { toast(`Voice unavailable: ${e.message}`); } },
+  'ai-proposal-approve': async (el) => {
+    const res = chat[+el.dataset.i];
+    const pr = res?.proposal;
+    if (!pr) return;
+    const out = await approveReminderProposal(pr.id, { base: getApiBase() });
+    if (out.status !== 'approved') return toast(out.message || 'Could not approve schedule');
+    // Group approved schedule entries by medicine and save as verified:true.
+    const grouped = new Map();
+    for (const item of out.reminders || pr.schedule || []) {
+      const key = String(item.name || '').toLowerCase();
+      if (!grouped.has(key)) grouped.set(key, { name: item.name, strength: item.strength, slots: [], meal: item.food && item.food !== 'not stated' ? item.food : 'any' });
+      const g = grouped.get(key);
+      if (item.slot && !g.slots.includes(item.slot)) g.slots.push(item.slot);
+    }
+    update((s) => {
+      grouped.forEach((g) => {
+        const existing = s.meds.find((m) => m.name?.toLowerCase() === g.name.toLowerCase());
+        const numStr = String(g.strength || '').match(/\d+(?:\.\d+)?/);
+        if (existing) {
+          existing.verified = true;
+          existing.slots = g.slots;
+          existing.times = g.slots.length;
+          if (g.meal && g.meal !== 'any') existing.meal = g.meal;
+          if (!existing.strength && numStr) existing.strength = +numStr[0];
+        } else {
+          const med = findMedicine(g.name);
+          s.meds.push({
+            id: uid(),
+            medId: med?.id || `custom-${uid()}`,
+            name: med ? med.generic.split(' (')[0] : g.name,
+            strength: numStr ? +numStr[0] : '',
+            strengthText: g.strength || '',
+            times: g.slots.length,
+            slots: g.slots,
+            meal: g.meal,
+            stock: 30,
+            source: 'ai-proposal',
+            verified: true,
+          });
+        }
+      });
+      (s.approvedSchedules ||= []).unshift({ id: pr.id, approvedAt: out.approved_at || new Date().toISOString(), schedule: out.reminders || pr.schedule });
+      s.approvedSchedules = s.approvedSchedules.slice(0, 10);
+    });
+    res.proposalState = 'approved';
+    await native.askNotificationPermission();
+    syncReminders();
+    toast('Schedule approved and reminders started');
+    render();
+  },
+  'ai-proposal-reject': async (el) => {
+    const res = chat[+el.dataset.i];
+    if (res?.proposal?.id) await rejectReminderProposal(res.proposal.id, { base: getApiBase() });
+    if (res) res.proposalState = 'rejected';
+    toast('Schedule rejected');
+    render();
+  },
   'ai-approve': async (el) => {
     const res = chat[+el.dataset.i];
     const a = res.action;
@@ -852,8 +1312,9 @@ const actions = {
     draft = { ...draft, ...state.profile }; go('setup');
   },
   reset: async () => {
-    if (!confirm('Reset MedPay and delete all data on this device?')) return;
-    reset(); chat = []; otpSent = false; go('login');
+    if (!confirm('Reset MedPay and delete local data on this device?')) return;
+    await authClient.logout();
+    reset(); chat = []; go('login');
   },
   'share-summary': async () => {
     const text = summaryText();
@@ -889,9 +1350,6 @@ function captureSetup() {
 
 // per-screen wiring after render
 const after = {
-  login: () => {
-    document.querySelectorAll('.otp-d').forEach((inp, i, all) => inp.addEventListener('input', () => { if (inp.value && all[i + 1]) all[i + 1].focus(); }));
-  },
   add: () => {
     const inp = document.getElementById('a-name');
     const q = new URLSearchParams(location.hash.split('?')[1] || '');
@@ -908,12 +1366,27 @@ const after = {
       img.src = URL.createObjectURL(file);
       e.target.value = '';
     });
-    scanner.warmUp().catch(() => {}); // start loading the text reader while the camera opens
+    scanner.warmUp().catch(() => {});
     try { stopCamera = await native.openCamera(document.getElementById('cam')); }
     catch { const m = document.getElementById('cam-msg'); if (m) m.textContent = 'Camera not available - use "Upload photo"'; }
   },
+  rx: rxAfter,
+  pharmacies: () => {
+    document.getElementById('pharm-q')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['pharm-search'](); });
+  },
   helper: () => {
     document.getElementById('ai-text')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['ai-send'](); });
+    document.getElementById('ai-file')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { agentPendingImg = r.result; render(); };
+      r.readAsDataURL(file);
+      e.target.value = '';
+    });
+    if (!agentHealth) {
+      checkHealth({ base: getApiBase() }).then((h) => { agentHealth = h; if (route() === 'helper') render(); });
+    }
   },
   voice: () => {
     document.getElementById('v-text')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') actions['v-send'](); });
@@ -938,7 +1411,6 @@ function tick() {
   const hi = state.profile.language === 'hi';
   todayStatus(state).forEach((d) => {
     if (d.status === 'due') fireOnce(`${date}|${d.key}|due`, () => {
-      // On the phone the OS already shows the scheduled reminder; avoid a duplicate.
       if (!native.isNative()) native.notify(`Time for ${d.name}`, `Take ${mealText(d.meal)}. Tap to mark as taken.`, d.key);
       if (state.profile.mode === 'senior') native.speak(hi ? `${d.name} लेने का समय हो गया है` : `Time to take ${d.name}, ${mealText(d.meal)}.`, lang());
     });
@@ -959,7 +1431,6 @@ window.addEventListener('online', setOffline);
 window.addEventListener('offline', setOffline);
 window.addEventListener('hashchange', render);
 
-// Phone reminders: re-schedule whenever medicines, meal times or the profile change.
 let reminderSig = '';
 let reminderTimer;
 function syncReminders() {
@@ -975,7 +1446,7 @@ function syncReminders() {
 subscribe(() => {
   syncReminders();
   if (locked) return;
-  if (!document.querySelector('.sheet') && !['setup', 'add', 'voice', 'scan'].includes(route())) render();
+  if (!document.querySelector('.sheet') && !['setup', 'add', 'voice', 'scan', 'rx', 'pharmacies'].includes(route())) render();
 });
 if ('serviceWorker' in navigator && !native.isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
 setOffline();
@@ -983,7 +1454,9 @@ if (native.isNative()) {
   native.initNativeNotifications(() => go('home'));
   if (state.profile) native.askNotificationPermission().then(syncReminders);
 }
-// Lock again when the app comes back from the background (caregiver lock).
+if (authClient.getAuth()?.token && navigator.onLine) {
+  authClient.fetchMe().then((a) => a && hydrateFromServer()).catch(() => {});
+}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') hiddenAt = Date.now();
   else if (state.settings.lockOnOpen && state.settings.biometric && Date.now() - hiddenAt > 60000) { locked = true; render(); }

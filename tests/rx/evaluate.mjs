@@ -76,9 +76,11 @@ export function scoreField(key, truthItem, predField) {
 }
 
 // Pairs each labelled medicine with the extracted item whose text best matches its name
-// (falls back to the same position). Extra extracted items are counted as spurious.
+// (falls back to the same position only for unused items). Extra extracted items are spurious.
 function align(truthItems, items) {
-  const used = new Set(); const mapped = [];
+  const used = new Set();
+  const mapped = new Array(truthItems.length).fill(null);
+  // Pass 1: match by name similarity so missed items never steal a later medicine's slot.
   truthItems.forEach((t, i) => {
     let best = -1; let bestS = 0;
     items.forEach((it, j) => {
@@ -86,9 +88,11 @@ function align(truthItems, items) {
       const s = Math.max(0, ...String(it.text).split(/\s+/).map((w) => similarity(w, t.name)));
       if (s > bestS) { bestS = s; best = j; }
     });
-    if (bestS < 0.5) best = !used.has(i) && items[i] ? i : -1;
-    if (best >= 0) used.add(best);
-    mapped.push(best >= 0 ? items[best] : null);
+    if (bestS >= 0.5 && best >= 0) { used.add(best); mapped[i] = items[best]; }
+  });
+  // Pass 2: positional fallback for items whose name was unreadable/rejected.
+  truthItems.forEach((_, i) => {
+    if (!mapped[i] && !used.has(i) && items[i]) { used.add(i); mapped[i] = items[i]; }
   });
   return { mapped, spurious: items.length - used.size };
 }

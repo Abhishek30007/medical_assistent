@@ -6,13 +6,15 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "vendor:ocr": "node scripts/vendor-ocr.js",
-    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test": "node --test \"tests/unit/*.test.mjs\" \"tests/agent/*.test.mjs\"",
     "test:live": "node --env-file-if-exists=.env --test \"tests/integration/*.test.mjs\"",
     "fixtures": "node scripts/make-fixtures.cjs",
     "cap:add:android": "npx cap add android",
     "cap:sync": "npx cap sync",
     "cap:open:android": "npx cap open android",
     "test:agent": "node --test \"tests/agent/*.test.mjs\"",
+    "test:rx": "node --test \"tests/rx/*.test.mjs\"",
+    "rx:eval": "node scripts/rx-eval.mjs",
     "test:live:gemini": "node --env-file-if-exists=.env --test \"tests/integration/gemini.live.test.mjs\""
   },
   "dependencies": {

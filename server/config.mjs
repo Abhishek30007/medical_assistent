@@ -2,6 +2,8 @@
 // `node --env-file-if-exists=.env server.js` (npm start does this).
 // The Gemini key is read here and nowhere else; it is never sent to the browser or logged.
 
+import { fileURLToPath } from 'node:url';
+
 export function loadConfig(env = process.env) {
   const apiKey = (env.GEMINI_API_KEY || '').trim();
   return {
@@ -16,6 +18,8 @@ export function loadConfig(env = process.env) {
       maxToolSteps: Number(env.AGENT_MAX_TOOL_STEPS) || 6,
     },
     cacheDir: env.MEDPAY_CACHE_DIR || new URL('./.cache/', import.meta.url),
+    dbPath: env.MEDPAY_DB_PATH || fileURLToPath(new URL('./data/medpay.db', import.meta.url)),
+    overpassUrl: env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter',
     maxBodyBytes: Number(env.MAX_BODY_BYTES) || 12 * 1024 * 1024,
   };
 }

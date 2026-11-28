@@ -32,4 +32,11 @@ function download(url, dest, redirects = 0) {
 download(LANG_URL, path.join(OUT, 'lang', 'eng.traineddata.gz')).then(() => {
   const size = (f) => (fs.statSync(f).size / 1e6).toFixed(1);
   console.log(`OCR bundled in www/vendor/tesseract: core ${cores.join(', ')}; eng data ${size(path.join(OUT, 'lang', 'eng.traineddata.gz'))} MB`);
+  const cvSrc = nm('@techstark', 'opencv-js', 'dist', 'opencv.js');
+  if (fs.existsSync(cvSrc)) {
+    const cvOut = path.join(__dirname, '..', 'www', 'vendor', 'opencv');
+    fs.mkdirSync(cvOut, { recursive: true });
+    fs.copyFileSync(cvSrc, path.join(cvOut, 'opencv.js'));
+    console.log(`OpenCV bundled in www/vendor/opencv: opencv.js ${size(path.join(cvOut, 'opencv.js'))} MB`);
+  }
 }).catch((e) => { console.error(e.message); process.exit(1); });

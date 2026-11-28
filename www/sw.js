@@ -1,12 +1,14 @@
 // Offline cache: app shell + data are cached so the schedule, precautions and
 // diet chart work with no internet.
-const CACHE = 'medpay-v2';
-const OCR_CACHE = 'medpay-ocr-v1'; // text-reader engine + English language data from the CDN
+const CACHE = 'medpay-v3';
+const OCR_CACHE = 'medpay-ocr-v1'; // text-reader engine + English language data + OpenCV from the CDN
 const ASSETS = [
   './', './index.html', './portal.html', './styles.css', './manifest.json', './icons/icon.svg',
   './js/app.js', './js/portal.js', './js/scanner.js', './js/store.js', './js/schedule.js', './js/native.js', './js/ui.js',
+  './js/auth-client.js', './js/pharmacies.js',
   './js/data/medicines.js', './js/data/foods.js',
-  './js/agents/validation.js', './js/agents/diet.js', './js/agents/helper.js', './js/agents/retrieval.js',
+  './js/agents/validation.js', './js/agents/diet.js', './js/agents/helper.js', './js/agents/retrieval.js', './js/agents/agent-client.js',
+  './js/rx/preprocess.js', './js/rx/extract.js', './js/rx/match.js', './js/rx/verify.js', './js/rx/engines.js', './js/rx/view.js',
 ];
 
 self.addEventListener('install', (e) => {
@@ -20,8 +22,8 @@ self.addEventListener('activate', (e) => {
 // Network first (fresh code while developing), cache fallback when offline.
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  // OCR engine files are versioned on the CDN: cache-first so scanning works offline after the first use.
-  if (e.request.method === 'GET' && url.hostname === 'cdn.jsdelivr.net' && /tesseract/.test(url.pathname)) {
+  // OCR engine & OpenCV files are versioned on the CDN: cache-first so scanning works offline after the first use.
+  if (e.request.method === 'GET' && url.hostname === 'cdn.jsdelivr.net' && /tesseract|opencv-js/.test(url.pathname)) {
     e.respondWith(caches.open(OCR_CACHE).then((c) => c.match(e.request).then((hit) => hit || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
     return;
   }

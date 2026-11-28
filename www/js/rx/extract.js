@@ -206,11 +206,11 @@ function resolveName(toks, accept) {
   return field(cleaned, { raw, confidence, status: 'read' });
 }
 
-// A line starts a medicine item if it begins with a dosage form, or contains a strength
-// and a name-like word. Lines after it that hold only frequency/duration attach to it.
-function isItemStart(tokens) {
+// A line starts a medicine item if it begins with a dosage form (even alone after a list number
+// like "1. Tab" when OCR splits an illegible name onto the next line).
+function isItemStart(tokens, numbered = false) {
   if (!tokens.length) return false;
-  if (FORM.test(tokens[0].text) && tokens.length > 1) return true;
+  if (FORM.test(tokens[0].text) && (tokens.length > 1 || numbered)) return true;
   if (/^\d+[.)]$/.test(tokens[0].text) && tokens[1] && FORM.test(tokens[1].text)) return true;
   return false;
 }
@@ -226,10 +226,11 @@ export function extractPrescription(ocr, opts = {}) {
   const ignored = [];
   (ocr.lines || []).forEach((line) => {
     let toks = tokensOf(line);
-    if (toks[0] && /^\d+[.)]$/.test(toks[0].text)) toks = toks.slice(1); // "1." list numbering
+    const numbered = !!(toks[0] && /^\d+[.)]$/.test(toks[0].text));
+    if (numbered) toks = toks.slice(1); // "1." list numbering
     if (toks[0] && /^(rx|r\/x|℞)[:.]?$/i.test(toks[0].text)) toks = toks.slice(1);
     if (!toks.length) return;
-    if (isItemStart(toks)) groups.push({ lines: [line.text], toks: [...toks] });
+    if (isItemStart(toks, numbered)) groups.push({ lines: [line.text], toks: [...toks] });
     else if (groups.length && !SKIP_LINE.test(line.text.trim()) && continuation(toks)) { groups[groups.length - 1].toks.push(...toks); groups[groups.length - 1].lines.push(line.text); }
     else ignored.push(line.text);
   });

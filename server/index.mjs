@@ -12,13 +12,17 @@ import { runAgent } from './agent.mjs';
 import { extractPrescription } from './prescription.mjs';
 import { approveProposal, rejectProposal, getProposal } from './reminders.mjs';
 import { retrieveForMedicine } from '../www/js/agents/retrieval.js';
+import { openDb } from './db.mjs';
+import { register, login, logout, authenticate, linkCaregiver, resolveTargetPatientId, sessionCookieHeader } from './auth.mjs';
+import { findNearbyPharmacies, geocodePlace } from './pharmacies.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'www');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.gz': 'application/gzip' };
 
-export function createApp({ config = loadConfig(), gemini, fetchImpl = globalThis.fetch, log = console.log } = {}) {
+export function createApp({ config = loadConfig(), gemini, fetchImpl = globalThis.fetch, log = console.log, db: providedDb, dbPath } = {}) {
   let client = gemini;
   if (!client && config.gemini.enabled) client = createGeminiClient(config.gemini);
+  const database = providedDb || openDb(dbPath ?? config.dbPath);
   const tools = createTools({ fetchImpl, cacheDir: config.cacheDir, gemini: client, visionModel: config.gemini.visionModel });
   const allowed = new Set(String(process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean));
 
@@ -48,12 +52,78 @@ export function createApp({ config = loadConfig(), gemini, fetchImpl = globalThi
 
   async function api(req, res, url) {
     const origin = req.headers.origin;
-    const cors = origin && allowed.has(origin) ? { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' } : {};
-    if (req.method === 'OPTIONS') { res.writeHead(204, { ...cors, 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': 'Content-Type' }); return res.end(); }
+    const allowOrigin = origin && (allowed.has('*') || allowed.has(origin)) ? origin : null;
+    const cors = allowOrigin ? { 'Access-Control-Allow-Origin': allowOrigin, 'Access-Control-Allow-Credentials': 'true', 'Vary': 'Origin' } : {};
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { ...cors, 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' });
+      return res.end();
+    }
     const ip = req.socket.remoteAddress || 'local';
     const p = url.pathname;
 
-    if (p === '/api/health' && req.method === 'GET') return send(res, 200, { ok: true, gemini: !!client, model: client ? config.gemini.model : null, vision_model: client ? config.gemini.visionModel : null }, cors);
+    if (p === '/api/health' && req.method === 'GET') {
+      return send(res, 200, { ok: true, gemini: !!client, model: client ? config.gemini.model : null, vision_model: client ? config.gemini.visionModel : null, auth: true, db: true }, cors);
+    }
+
+    // ---------- Auth & SQLite synced patient state ----------
+    if (p === '/api/auth/register' && req.method === 'POST') {
+      const body = await readJson(req);
+      const out = register(database, body);
+      if (!out.ok) return send(res, out.status, { status: out.code, message: out.message }, cors);
+      return send(res, 201, { status: 'ok', user: out.user, token: out.token, expiresAt: out.expiresAt, linkedPatients: out.linkedPatients, linkedCaregivers: out.linkedCaregivers }, { ...cors, 'Set-Cookie': sessionCookieHeader(out.token) });
+    }
+    if (p === '/api/auth/login' && req.method === 'POST') {
+      const body = await readJson(req);
+      const out = login(database, body);
+      if (!out.ok) return send(res, out.status, { status: out.code, message: out.message }, cors);
+      return send(res, 200, { status: 'ok', user: out.user, token: out.token, expiresAt: out.expiresAt, linkedPatients: out.linkedPatients, linkedCaregivers: out.linkedCaregivers }, { ...cors, 'Set-Cookie': sessionCookieHeader(out.token) });
+    }
+    if (p === '/api/auth/logout' && req.method === 'POST') {
+      logout(database, req);
+      return send(res, 200, { status: 'ok' }, { ...cors, 'Set-Cookie': sessionCookieHeader('', { clear: true }) });
+    }
+    if (p === '/api/auth/me' && req.method === 'GET') {
+      const auth = authenticate(database, req);
+      if (!auth) return send(res, 401, { status: 'unauthenticated', message: 'Sign in required.' }, cors);
+      return send(res, 200, { status: 'ok', user: auth.user, linkedPatients: auth.linkedPatients, linkedCaregivers: auth.linkedCaregivers }, cors);
+    }
+    if (p === '/api/auth/link' && req.method === 'POST') {
+      const auth = authenticate(database, req);
+      if (!auth) return send(res, 401, { status: 'unauthenticated', message: 'Sign in required.' }, cors);
+      const body = await readJson(req);
+      const out = linkCaregiver(database, auth.user, body);
+      return send(res, out.status, out.ok ? { status: 'ok', linkedPatients: out.linkedPatients, patient: out.patient } : { status: 'error', message: out.message }, cors);
+    }
+    if (p === '/api/state' && req.method === 'GET') {
+      const auth = authenticate(database, req);
+      if (!auth) return send(res, 401, { status: 'unauthenticated', message: 'Sign in required.' }, cors);
+      const target = resolveTargetPatientId(auth, url.searchParams.get('patientId'));
+      if (!target.ok) return send(res, target.status, { status: 'error', message: target.message }, cors);
+      const data = database.getPatientState(target.patientId);
+      return send(res, 200, { status: 'ok', patientId: target.patientId, ...data }, cors);
+    }
+    if (p === '/api/state' && req.method === 'PUT') {
+      const auth = authenticate(database, req);
+      if (!auth) return send(res, 401, { status: 'unauthenticated', message: 'Sign in required.' }, cors);
+      const target = resolveTargetPatientId(auth, url.searchParams.get('patientId'));
+      if (!target.ok) return send(res, target.status, { status: 'error', message: target.message }, cors);
+      const body = await readJson(req);
+      const saved = database.savePatientState(target.patientId, body.state || body);
+      return send(res, 200, { status: 'ok', patientId: target.patientId, updatedAt: saved.updatedAt }, cors);
+    }
+
+    // ---------- Nearby pharmacies (OpenStreetMap Overpass / Nominatim) ----------
+    if (p === '/api/pharmacies/nearby' && req.method === 'GET') {
+      const out = await findNearbyPharmacies(
+        { lat: url.searchParams.get('lat'), lon: url.searchParams.get('lon'), radius: url.searchParams.get('radius') },
+        { fetchImpl, overpassUrl: config.overpassUrl },
+      );
+      return send(res, out.statusCode || 200, out, cors);
+    }
+    if (p === '/api/pharmacies/geocode' && req.method === 'GET') {
+      const out = await geocodePlace(url.searchParams.get('q'), { fetchImpl });
+      return send(res, out.statusCode || 200, out, cors);
+    }
 
     if (p === '/api/evidence/medicine' && req.method === 'GET') {
       const r = await retrieveForMedicine(url.searchParams.get('name') || '', { fetchImpl });
@@ -101,7 +171,7 @@ export function createApp({ config = loadConfig(), gemini, fetchImpl = globalThi
     } catch { res.writeHead(404); res.end('Not found'); }
   }
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const started = Date.now();
     try {
@@ -113,6 +183,9 @@ export function createApp({ config = loadConfig(), gemini, fetchImpl = globalThi
       if (url.pathname.startsWith('/api/')) log(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms`);
     }
   });
+  server.db = database;
+  server.on('close', () => { if (!providedDb) try { database.close(); } catch { /* ignore */ } });
+  return server;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

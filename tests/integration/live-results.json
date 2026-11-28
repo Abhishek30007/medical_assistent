@@ -1,6 +1,6 @@
 {
-  "runAt": "2026-11-28T18:22:53.045Z",
-  "node": "v22.13.1",
+  "runAt": "2026-11-28T21:51:17.675Z",
+  "node": "v24.12.0",
   "results": [
     {
       "name": "retrieve metformin",
@@ -44,19 +44,19 @@
           "source": "dailymed",
           "section": "Indications and usage",
           "passage": "1 INDICATIONS & USAGE Metformin Hydrochloride Tablets, USP is indicated as an adjunct to diet and exercise to improve glycemic control in adults and pediatric patients 10 years of age and older with type 2 diabetes mellitus. Metformin Hydrochloride Tablet is a biguanide indicated as an adjunct to di",
-          "retrievedAt": "2026-11-28T18:23:00.645Z"
+          "retrievedAt": "2026-11-28T21:51:30.836Z"
         },
         {
           "source": "dailymed",
           "section": "Dosage and administration",
           "passage": "2 DOSAGE & ADMINISTRATION 2.1 Adult Dosage The recommended starting dose of Metformin Hydrochloride Tablet is 500 mg orally twice a day or 850 mg once a day, given with meals. Increase the dose in increments of 500 mg weekly or 850 mg every 2 weeks on the basis of glycemic control and tolerability, ",
-          "retrievedAt": "2026-11-28T18:23:00.645Z"
+          "retrievedAt": "2026-11-28T21:51:30.836Z"
         },
         {
           "source": "dailymed",
           "section": "Contraindications",
           "passage": "4 CONTRAINDICATIONS Metformin Hydrochloride Tablets are contraindicated in patients with: Severe renal impairment (eGFR below 30 mL/min/1.73 m 2 ) [see Warnings and Precautions (5.1)]. Hypersensitivity to metformin Acute or chronic metabolic acidosis, including diabetic ketoacidosis, with or without",
-          "retrievedAt": "2026-11-28T18:23:00.645Z"
+          "retrievedAt": "2026-11-28T21:51:30.836Z"
         }
       ]
     },
@@ -96,19 +96,19 @@
           "source": "dailymed",
           "section": "Indications and usage",
           "passage": "1 INDICATIONS AND USAGE Amlodipine besylate tablets are calcium channel blockers and may be used alone or in combination with other antihypertensive and antianginal agents for the treatment of: Hypertension ( 1.1 ) Amlodipine besylate tablets are indicated for the treatment of hypertension, to lower",
-          "retrievedAt": "2026-11-28T18:23:03.678Z"
+          "retrievedAt": "2026-11-28T21:51:35.916Z"
         },
         {
           "source": "dailymed",
           "section": "Dosage and administration",
           "passage": "2 DOSAGE AND ADMINISTRATION Adult recommended starting dose: 5 mg once daily with maximum dose 10 mg once daily. ( 2.1 ) Small, fragile, or elderly patients, or patients with hepatic insufficiency may be started on 2.5 mg once daily. ( 2.1 ) Pediatric starting dose: 2.5 mg to 5 mg once daily. ( 2.2 ",
-          "retrievedAt": "2026-11-28T18:23:03.678Z"
+          "retrievedAt": "2026-11-28T21:51:35.916Z"
         },
         {
           "source": "dailymed",
           "section": "Contraindications",
           "passage": "4 CONTRAINDICATIONS Known sensitivity to amlodipine ( 4 ) Amlodipine besylate tablets are contraindicated in patients with known sensitivity to amlodipine.",
-          "retrievedAt": "2026-11-28T18:23:03.678Z"
+          "retrievedAt": "2026-11-28T21:51:35.916Z"
         }
       ]
     },
@@ -148,19 +148,19 @@
           "source": "dailymed",
           "section": "Indications and usage",
           "passage": "1 INDICATIONS AND USAGE Hypothyroidism Levothyroxine Sodium Tablets are indicated in adult and pediatric patients, including neonates, as a replacement therapy in primary (thyroidal), secondary (pituitary), and tertiary (hypothalamic) congenital or acquired hypothyroidism. Pituitary Thyrotropin (Thy",
-          "retrievedAt": "2026-11-28T18:23:04.577Z"
+          "retrievedAt": "2026-11-28T21:51:42.408Z"
         },
         {
           "source": "dailymed",
           "section": "Dosage and administration",
           "passage": "2 DOSAGE AND ADMINISTRATION • Administer once daily, preferably on an empty stomach, one-half to one hour before breakfast. ( 2.1 ) • Administer at least 4 hours before or after drugs that are known to interfere with absorption. ( 2.1 ) • Evaluate the need for dose adjustments when regularly adminis",
-          "retrievedAt": "2026-11-28T18:23:04.577Z"
+          "retrievedAt": "2026-11-28T21:51:42.408Z"
         },
         {
           "source": "dailymed",
           "section": "Contraindications",
           "passage": "4 CONTRAINDICATIONS Levothyroxine Sodium Tablets are contraindicated in patients with uncorrected adrenal insufficiency [see Warnings and Precautions (5.4)] . • Uncorrected adrenal insufficiency ( 4 )",
-          "retrievedAt": "2026-11-28T18:23:04.577Z"
+          "retrievedAt": "2026-11-28T21:51:42.408Z"
         }
       ]
     },

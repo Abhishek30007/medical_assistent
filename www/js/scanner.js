@@ -156,7 +156,7 @@ export function matchText(rawText) {
     const unit = med.doseUnit === 'mcg' ? 'mcg' : 'mg';
     const s = strengths.find((x) => med.strengths.includes(x.value) && (x.unit === unit || x.unit === '?'));
     const confidence = Math.round(Math.min(99, best.score * 80 + (s ? 15 : 0) + (best.term.kind === 'generic' ? 4 : 0)));
-    results.push({ medId: med.id, strength: s ? s.value : med.strengths[0], strengthFound: !!s, confidence, kind: best.term.kind, found: best.term.word });
+    results.push({ medId: med.id, strength: s ? s.value : null, strengthFound: !!s, confidence, kind: best.term.kind, found: best.term.word });
   });
 
   // keep the strongest match per medicine, drop weak duplicates, best first

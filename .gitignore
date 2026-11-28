@@ -6,5 +6,6 @@ ios/
 *.log
 .env
 
-# backend document cache
+# backend document cache & sqlite database
 server/.cache/
+server/data/

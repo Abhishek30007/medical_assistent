@@ -112,26 +112,36 @@ export function backendToStructured(body) {
   };
 }
 
+const defaultBase = () => {
+  try { return (typeof localStorage !== 'undefined' && localStorage.getItem('medpay.apiBase')) || ''; } catch { return ''; }
+};
+
 /**
  * Reads a prescription photo with Gemini through the MedPay backend.
  * @param {{imageDataUrl: string, base?: string, fetchImpl?: Function, opts?: object}} p
  */
-export async function readWithGemini({ imageDataUrl, base = '', fetchImpl = globalThis.fetch, opts }) {
-  const res = await fetchImpl(`${base}/api/prescription/extract`, {
+export async function readWithGemini({ imageDataUrl, base, fetchImpl = globalThis.fetch, opts }) {
+  const apiBase = base ?? defaultBase();
+  const res = await fetchImpl(`${apiBase}/api/prescription/extract`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ image: imageDataUrl }),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`Prescription reader is unavailable (HTTP ${res.status}).`);
-  let body;
-  try { body = JSON.parse(text); } catch { throw new Error('Prescription reader returned an unexpected answer.'); }
-  if (body.status && !/^ok|success$/i.test(body.status)) throw new Error(body.warnings?.[0] || `Prescription reader: ${body.status}`);
+  let body = null;
+  try { body = JSON.parse(text); } catch { /* non-JSON error body handled below */ }
+  const status = body?.status;
+  if (status && (/^(unavailable|invalid_image|model_error|rate_limited)$/i.test(status) || !/^(ok|success)$/i.test(status))) {
+    throw new Error(body.message || body.warnings?.[0] || `Prescription reader: ${status}`);
+  }
+  if (!res.ok) throw new Error(body?.message || `Prescription reader is unavailable (HTTP ${res.status}).`);
+  if (!body) throw new Error('Prescription reader returned an unexpected answer.');
   const structured = backendToStructured(body);
   return { engine: `gemini${body.model ? `:${body.model}` : ''}`, meanConf: null, raw: body, warnings: body.warnings || [], ...fromStructured(structured, opts) };
 }
 
 // True when the backend says Gemini is configured (GET /api/health -> { gemini: true }).
-export async function geminiAvailable({ base = '', fetchImpl = globalThis.fetch } = {}) {
-  try { const r = await fetchImpl(`${base}/api/health`); if (!r.ok) return false; return !!JSON.parse(await r.text()).gemini; } catch { return false; }
+export async function geminiAvailable({ base, fetchImpl = globalThis.fetch } = {}) {
+  const apiBase = base ?? defaultBase();
+  try { const r = await fetchImpl(`${apiBase}/api/health`); if (!r.ok) return false; return !!JSON.parse(await r.text()).gemini; } catch { return false; }
 }

@@ -47,8 +47,15 @@ test('missing interaction data is never presented as proof of safety', () => {
 });
 
 test('no reminders for an unverified medicine schedule', () => {
-  const sched = buildSchedule([entry('v', 'metformin', 500, 2, 'after', { verified: false }), entry('w', 'amlodipine', 5, 1, 'any')], profile);
+  const sched = buildSchedule([
+    entry('v', 'metformin', 500, 2, 'after', { verified: false }),
+    entry('p_unconfirmed', 'aspirin', 75, 1, 'after', { source: 'prescription' }),
+    entry('p_confirmed', 'atorvastatin', 10, 1, 'any', { source: 'prescription', verified: true }),
+    entry('w', 'amlodipine', 5, 1, 'any'),
+  ], profile);
   assert.ok(sched.every((d) => d.entryId !== 'v'), 'unconfirmed medicine produces no doses');
+  assert.ok(sched.every((d) => d.entryId !== 'p_unconfirmed'), 'prescription medicine without verified:true produces no doses');
+  assert.ok(sched.some((d) => d.entryId === 'p_confirmed'), 'explicitly verified prescription medicine is scheduled');
   assert.ok(sched.some((d) => d.entryId === 'w'), 'confirmed/legacy medicine still scheduled');
 });
 
