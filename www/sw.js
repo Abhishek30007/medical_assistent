@@ -1,6 +1,6 @@
 // Offline cache: app shell + data are cached so the schedule, precautions and
 // diet chart work with no internet.
-const CACHE = 'medpay-v4';
+const CACHE = 'medpay-v5';
 const OCR_CACHE = 'medpay-ocr-v1'; // text-reader engine + English language data from the CDN
 const ASSETS = [
   './', './index.html', './portal.html', './styles.css', './manifest.json', './icons/icon.svg',
@@ -8,6 +8,7 @@ const ASSETS = [
   './js/data/medicines.js', './js/data/foods.js',
   './js/agents/validation.js', './js/agents/diet.js', './js/agents/helper.js', './js/agents/retrieval.js',
   './js/agents/agent-client.js', './js/agents/agent-view.js', './js/agents/goal-agent.js', './js/agents/goal-view.js',
+  './js/firebase-config.js', './js/cloud/cloud.js', './js/cloud/sync.js', './js/cloud/model.js',
 ];
 
 self.addEventListener('install', (e) => {

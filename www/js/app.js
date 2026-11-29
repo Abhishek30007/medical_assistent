@@ -1,4 +1,5 @@
-import { state, update, save, subscribe, loadDemo, reset, uid } from './store.js';
+import { state, update, save, subscribe, loadDemo, reset, uid, replace, setSyncHook } from './store.js';
+import * as cloud from './cloud/cloud.js';
 import { MEDICINES, CONDITIONS, getMedicine, findMedicine, sourcesFor } from './data/medicines.js';
 import { runValidation, mealText } from './agents/validation.js';
 import { runDiet } from './agents/diet.js';
@@ -17,7 +18,8 @@ const app = document.getElementById('app');
 const nav = document.getElementById('nav');
 const ONBOARD = ['login', 'mode', 'setup'];
 let draft = { mode: 'senior', conditions: [], language: 'en', diet: 'veg' };
-let otpSent = false;
+let authMode = 'signin'; // 'signin' | 'signup'
+let authBusy = false;
 let chat = [];
 let stopCamera = null;
 let scanResult = null;
@@ -27,6 +29,8 @@ let aiHealth = null; // { available, gemini, model, reason } from GET /api/healt
 let aiBusy = false;
 const aiSession = uid();
 const evidenceStatus = new Map(); // medicine name -> { status, via } for the Vault labels
+// With Firebase on, every screen except sign-in needs an account (or the offline demo).
+const needsSignIn = () => cloud.cloudEnabled && !state.account && !state.demo;
 
 const route = () => (location.hash.replace('#', '') || 'home').split('?')[0];
 const go = (r) => { if (location.hash === `#${r}`) render(); else location.hash = r; };
@@ -50,7 +54,9 @@ function render() {
     </section>`;
     return;
   }
-  if (!state.profile && !ONBOARD.includes(r)) { r = 'login'; history.replaceState(null, '', '#login'); }
+  if (needsSignIn() && r !== 'login') { r = 'login'; history.replaceState(null, '', '#login'); }
+  else if (state.account && r === 'login') { r = state.profile ? 'home' : 'mode'; history.replaceState(null, '', `#${r}`); }
+  else if (!state.profile && !ONBOARD.includes(r)) { r = 'login'; history.replaceState(null, '', '#login'); }
   const screens = { login, mode, setup, home, vault, add, scan, voice, interactions, diet, helper, profile: profileView, summary };
   app.innerHTML = `<section class="screen">${(screens[r] || home)()}</section>`;
   const showNav = !ONBOARD.includes(r) && state.profile;
@@ -69,22 +75,26 @@ const header = (title, back = 'home') => `<div class="row" style="margin-bottom:
 
 // ------------------------------------------------------------------ onboarding
 function login() {
-  return `
-  <img class="logo" src="icons/icon.svg" alt="" />
+  const head = `<img class="logo" src="icons/icon.svg" alt="" />
   <h1 class="center brand" style="font-size:2.2em">MedPay</h1>
-  <p class="center muted">Your Family's Health Passbook</p>
-  <div class="card" style="margin-top:24px">
-    <label for="phone">Phone</label>
-    <div class="row"><span class="pill grey" style="padding:12px">+91</span><input id="phone" inputmode="numeric" maxlength="10" placeholder="98765 43210" /></div>
-    <div class="${otpSent ? '' : 'hidden'}">
-      <label>4-digit OTP</label>
-      <div class="otp">${[0, 1, 2, 3].map((i) => `<input class="otp-d" data-i="${i}" inputmode="numeric" maxlength="1" aria-label="OTP digit ${i + 1}" />`).join('')}</div>
-      <p class="small muted">Demo build: OTP is not sent by SMS - use <b>4829</b>.</p>
-    </div>
-  </div>
-  <button class="btn block" style="margin-top:18px" data-action="${otpSent ? 'verify-otp' : 'send-otp'}">${otpSent ? 'Verify & continue' : 'Get OTP →'}</button>
-  <button class="btn ghost block" style="margin-top:10px" data-action="demo">Try the demo (Ramesh, 72)</button>
+  <p class="center muted">Your Family's Health Passbook</p>`;
+  const demo = `<button class="btn ghost block" style="margin-top:10px" data-action="demo">Try the demo (Ramesh, 72)</button>
+  <p class="small muted center" style="margin-top:6px">The demo stays on this device and has no account.</p>
   <p class="disclaimer">MedPay helps you remember and understand medicines. It does not replace your doctor or pharmacist.</p>`;
+  if (!cloud.cloudEnabled) return `${head}<div class="card" style="margin-top:24px"><p class="muted">Accounts are not set up in this build.</p></div>${demo}`;
+  const up = authMode === 'signup';
+  return `${head}
+  <form class="card" id="auth-form" style="margin-top:24px" novalidate>
+    <h2 style="margin-top:0">${up ? 'Create your account' : 'Sign in'}</h2>
+    <label for="a-email">Email</label>
+    <input id="a-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required />
+    <label for="a-pass">Password</label>
+    <input id="a-pass" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" placeholder="${up ? 'At least 6 characters' : ''}" required />
+    <button class="btn block" style="margin-top:16px" type="submit" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Please wait...' : up ? 'Create account' : 'Sign in'}</button>
+    <button class="btn quiet block" style="margin-top:8px" type="button" data-action="auth-google" ${authBusy ? 'disabled' : ''}>Continue with Google</button>
+    <p class="small center" style="margin:12px 0 0">${up ? 'Already have an account?' : 'New to MedPay?'} <a href="#login" data-action="auth-toggle">${up ? 'Sign in' : 'Create an account'}</a></p>
+  </form>
+  ${demo}`;
 }
 
 function mode() {
@@ -230,10 +240,12 @@ async function lookupEvidence(name) {
     if (!aiHealth) aiHealth = await agentClient.health();
     if (aiHealth.available) {
       const r = await agentClient.evidence(name);
-      if (r) return { ...r, via: 'server' };
+      if (r) { const out = { ...r, via: 'server' }; if (state.account) cloud.recordEvidence(name, out); return out; }
     }
   }
-  return { ...(await retrieveForMedicine(name, { fetchImpl: native.httpFetch() })), via: 'device' };
+  const out = { ...(await retrieveForMedicine(name, { fetchImpl: native.httpFetch() })), via: 'device' };
+  if (state.account) cloud.recordEvidence(name, out);
+  return out;
 }
 
 // Fills the Vault's "official sources" label for each medicine, one lookup at a time.
@@ -557,6 +569,7 @@ function helper() {
 
 function aiStatusHTML() {
   if (!aiHealth) return '<span class="pill grey">Checking for the AI helper...</span>';
+  if (aiHealth.gemini && aiHealth.auth === 'required' && !state.account) return '<span class="pill grey">Offline helper</span> <span class="muted">Sign in with an account to use the AI helper. Using MedPay&#39;s built-in rules.</span>';
   if (aiHealth.gemini) return `<span class="pill good">AI helper on</span> <span class="muted">Answers are checked against official sources (DailyMed, MedlinePlus, CDSCO, ICMR-NIN, WHO).</span>`;
   return `<span class="pill grey">Offline helper</span> <span class="muted">${aiHealth.available ? 'The AI helper is not set up on the server.' : 'The AI helper is not reachable.'} Using MedPay's built-in rules.</span>`;
 }
@@ -572,7 +585,7 @@ async function askHelper(text) {
   const local = interpret(text, state);
   if (local.action?.type !== 'log') {
     if (!aiHealth) aiHealth = await agentClient.health();
-    if (aiHealth.gemini) {
+    if (aiHealth.gemini && !(aiHealth.auth === 'required' && !state.account)) {
       const history = chatHistory();
       chat.push({ me: true, text });
       const entry = { agent: true, pending: true, question: text };
@@ -656,6 +669,7 @@ function profileView() {
     <div class="row between" style="margin-top:14px"><span>Lock app when opened<br><span class="small muted">Ask for fingerprint / PIN every time MedPay opens</span></span>${sw(!!state.settings.lockOnOpen, 'toggle-lock')}</div>
     <div class="row between" style="margin-top:14px"><span>Offline mode<br><span class="small muted">${native.isNative() ? 'Built in - the app runs fully from the phone' : 'Schedule, precautions and diet work without internet'}</span></span><span class="pill ${navigator.onLine ? 'good' : 'warn'}">${navigator.onLine ? 'Online' : 'Offline now'}</span></div>
   </div>
+  ${accountHTML()}
   <h2>Caregiver safety rules ${state.settings.biometric ? icon('shield', 18) : ''}</h2>
   <div class="card">
     <div class="row between"><span><b>Missed-dose escalation</b><br><span class="small muted">Alert ${esc(p.caregiver?.name || 'caregiver')} if a critical BP/heart dose is missed for more than ${state.settings.escalateAfter} min</span></span>${sw(state.settings.escalation, 'toggle-escalation')}</div>
@@ -664,9 +678,28 @@ function profileView() {
     <a class="btn block" href="#summary">${icon('doc')} Health summary for doctor</a>
     <a class="btn ghost block" href="portal.html" target="_blank">Open caregiver web portal</a>
     <button class="btn quiet block" data-action="edit-profile">Edit health profile</button>
-    <button class="btn quiet block" data-action="reset">Reset app</button>
+    ${state.account ? '<button class="btn quiet block" data-action="logout">Sign out</button>' : '<button class="btn quiet block" data-action="reset">Reset app</button>'}
   </div>
-  <p class="disclaimer">Data stays on this device (offline-first). Demo build v0.1.</p>`;
+  <p class="disclaimer">${state.account ? 'Saved on this device and in your MedPay account (Firebase). Only you and caregivers you add can see it.' : 'Data stays on this device (offline-first). Demo build v0.1.'}</p>`;
+}
+
+// Account and caregiver access (Firebase). Caregivers get read-only access only after the patient adds them here.
+function accountHTML() {
+  if (!state.account) return state.demo && cloud.cloudEnabled ? '<div class="card" style="margin-top:16px"><b>Demo mode</b><br><span class="small muted">Nothing is saved to an account. Reset the app and create an account to keep your data.</span></div>' : '';
+  const err = cloud.syncError();
+  return `<h2>Account</h2>
+  <div class="card">
+    <div class="row between"><span><b>${esc(state.account.email || 'Signed in')}</b><br><span class="small muted">${err ? 'Not saved to the cloud yet - will retry' : 'Saved to your account'}</span></span><span class="pill ${err ? 'warn' : 'good'}">${err ? 'Retrying' : 'Synced'}</span></div>
+    <div style="margin-top:14px"><span class="small muted">Your patient ID (a caregiver enters it in the portal)</span>
+      <div class="row" style="margin-top:4px"><code class="small" id="my-uid" style="word-break:break-all">${esc(state.account.uid)}</code><button class="btn sm ghost" data-action="copy-uid">Copy</button></div></div>
+    <h3 style="margin:16px 0 6px">Caregivers who can view your records</h3>
+    ${state.caregivers.length ? state.caregivers.map((c) => `<div class="row between" style="margin-top:6px"><span class="small">${esc(c.label || 'Caregiver')}<br><code class="small muted">${esc(c.uid)}</code></span><button class="btn sm quiet" data-action="remove-caregiver" data-uid="${esc(c.uid)}">Remove</button></div>`).join('') : '<p class="small muted" style="margin:0">Nobody yet. Caregivers can only read, never change, your records.</p>'}
+    <label for="cg-id" style="margin-top:12px">Caregiver ID (shown in their portal after they sign in)</label>
+    <input id="cg-id" placeholder="Paste caregiver ID" autocomplete="off" />
+    <label for="cg-label">Name (optional)</label>
+    <input id="cg-label" placeholder="e.g. Amit (son)" maxlength="60" />
+    <button class="btn sm block" style="margin-top:10px" data-action="add-caregiver">Allow this caregiver to view</button>
+  </div>`;
 }
 
 function summaryText() {
@@ -715,18 +748,28 @@ function logDose(key, via = 'tap') {
 }
 
 const actions = {
-  'send-otp': () => {
-    const ph = document.getElementById('phone').value.replace(/\D/g, '');
-    if (ph.length !== 10) return toast('Enter a 10-digit phone number');
-    draft.phone = `+91 ${ph}`; otpSent = true; render();
-    document.querySelector('.otp-d')?.focus();
+  'auth-toggle': () => { authMode = authMode === 'signup' ? 'signin' : 'signup'; render(); },
+  'auth-google': async () => {
+    authBusy = true; render();
+    try { await cloud.signInGoogle(); } catch (e) { toast(cloud.authError(e)); } finally { authBusy = false; render(); }
   },
-  'verify-otp': () => {
-    const code = [...document.querySelectorAll('.otp-d')].map((i) => i.value).join('');
-    if (code !== '4829') return toast('Wrong OTP. Demo OTP is 4829');
-    go('mode');
+  logout: async () => {
+    if (!confirm('Sign out? Your data stays saved in your account; it is removed from this device.')) return;
+    await cloud.signOut().catch(() => {});
+    reset(); chat = []; evidenceStatus.clear(); go('login');
   },
-  demo: () => { loadDemo(); toast('Demo loaded: Ramesh Sharma, 72'); go('home'); },
+  'add-caregiver': () => {
+    const id = document.getElementById('cg-id')?.value.trim();
+    const label = document.getElementById('cg-label')?.value.trim() || '';
+    if (!id) return toast('Paste the caregiver ID from their portal');
+    if (id === state.account?.uid) return toast('That is your own ID - ask the caregiver for theirs');
+    if (state.caregivers.some((c) => c.uid === id)) return toast('Already added');
+    update((s) => { s.caregivers.push({ uid: id, label }); });
+    toast('Caregiver can now view your records (read-only)');
+  },
+  'remove-caregiver': (el) => { update((s) => { s.caregivers = s.caregivers.filter((c) => c.uid !== el.dataset.uid); }); toast('Caregiver access removed'); },
+  'copy-uid': async () => { await navigator.clipboard?.writeText(state.account?.uid || '').catch(() => {}); toast('Patient ID copied'); },
+  demo: () => { if (state.account) return; loadDemo(); toast('Demo loaded: Ramesh Sharma, 72 (offline, no account)'); go('home'); },
   'pick-mode': (el) => { draft.mode = el.dataset.mode; render(); },
   'to-setup': () => go('setup'),
   chip: (el) => {
@@ -1012,7 +1055,8 @@ const actions = {
   },
   reset: async () => {
     if (!confirm('Reset MedPay and delete all data on this device?')) return;
-    reset(); chat = []; otpSent = false; go('login');
+    if (state.account) await cloud.signOut().catch(() => {});
+    reset(); chat = []; go('login');
   },
   'share-summary': async () => {
     const text = summaryText();
@@ -1049,7 +1093,17 @@ function captureSetup() {
 // per-screen wiring after render
 const after = {
   login: () => {
-    document.querySelectorAll('.otp-d').forEach((inp, i, all) => inp.addEventListener('input', () => { if (inp.value && all[i + 1]) all[i + 1].focus(); }));
+    document.getElementById('auth-form')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const email = document.getElementById('a-email').value.trim();
+      const pass = document.getElementById('a-pass').value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Enter a valid email');
+      if (pass.length < 6) return toast('Password needs at least 6 characters');
+      authBusy = true; render();
+      try { await (authMode === 'signup' ? cloud.signUp(email, pass) : cloud.signIn(email, pass)); }
+      catch (e) { toast(cloud.authError(e)); }
+      finally { authBusy = false; if (route() === 'login') render(); }
+    });
   },
   add: () => {
     const inp = document.getElementById('a-name');
@@ -1133,6 +1187,44 @@ function syncReminders() {
   reminderTimer = setTimeout(() => native.scheduleNativeReminders(doses).catch(() => { reminderSig = ''; }), 300);
 }
 
+// ------------------------------------------------------------------ Firebase account + cloud sync
+const doses = () => (state.profile ? buildSchedule(state.meds, state.profile) : []);
+function startCloud() {
+  if (!cloud.cloudEnabled) return;
+  agentClient.setTokenProvider(() => (state.account ? cloud.idToken() : null));
+  setSyncHook((s) => { if (s.account && s.profile) cloud.schedulePush(() => state, doses); });
+  cloud.onAuth(async (u) => {
+    if (!u) {
+      // Signed out (here or elsewhere, or the session expired): medical data leaves the device.
+      if (state.account) { reset(); chat = []; evidenceStatus.clear(); toast('Signed out'); go('login'); }
+      return;
+    }
+    if (state.demo) { await cloud.signOut(); return; } // the demo never mixes with an account
+    try {
+      const remote = await cloud.startSync(u);
+      const account = { uid: u.uid, email: u.email || null };
+      if (state.account?.uid === u.uid) {
+        // Same user re-opening the app: this device's copy is newest; send anything not yet saved.
+        update((s) => { s.account = account; });
+      } else if (remote) {
+        replace({ profile: remote.profile, meds: remote.meds, log: remote.log, caregivers: remote.caregivers, agent: { approved: remote.approved, warnings: [] }, settings: { ...state.settings, ...remote.settings }, account });
+        cloud.prime(state, doses());
+        toast('Signed in - your records are loaded');
+      } else {
+        // New account: start fresh (a previous user's or the demo's data is never carried over).
+        replace({ account, settings: { ...state.settings } });
+        toast('Signed in');
+      }
+      if (route() === 'login') go(state.profile ? 'home' : 'mode'); else render();
+    } catch (e) {
+      console.warn('Could not load account data', e);
+      toast('Could not load your records - check your internet and try again');
+      await cloud.signOut().catch(() => {});
+    }
+  });
+  cloud.load().catch(() => { if (route() === 'login') render(); });
+}
+
 subscribe(() => {
   syncReminders();
   if (locked) return;
@@ -1149,6 +1241,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') hiddenAt = Date.now();
   else if (state.settings.lockOnOpen && state.settings.biometric && Date.now() - hiddenAt > 60000) { locked = true; render(); }
 });
+startCloud();
 render();
 tick();
 setInterval(tick, 30000);
