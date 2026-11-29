@@ -801,8 +801,9 @@ const actions = {
     const id = document.getElementById('scan-fix').value;
     const med = getMedicine(id);
     closeSheet();
-    const hit = scanResult?.matches.find((m) => m.medId === id);
-    addMedicine({ id: uid(), medId: id, name: med.generic.split(' (')[0], strength: hit ? hit.strength : med.strengths[0], times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'scanner' });
+    // The scan only identifies the medicine; the user confirms dose and timing in the form before anything is saved.
+    go(`add?name=${encodeURIComponent(med.generic.split(' (')[0])}`);
+    toast('Check the strength and timing against your prescription, then save');
   },
   'scan-add-all': () => {
     const picks = [...document.querySelectorAll('.rx-pick:checked')].map((c) => scanResult.matches[+c.dataset.i]);
@@ -811,11 +812,12 @@ const actions = {
     const ids = picks.map(() => uid());
     update((s) => picks.forEach((m, i) => {
       const med = getMedicine(m.medId);
-      s.meds.push({ id: ids[i], medId: m.medId, name: med.generic.split(' (')[0], strength: m.strength, times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'rx-scan' });
+      // verified:false = no reminders until the user confirms dose and timing (scan gives only name + strength).
+      s.meds.push({ id: ids[i], medId: m.medId, name: med.generic.split(' (')[0], strength: m.strength, times: med.defaultTimes, meal: med.meal, stock: 30, addedVia: 'rx-scan', verified: false });
     }));
     const fresh = validation().conflicts.find((c) => ids.includes(c.a) || ids.includes(c.b));
     if (fresh) conflictSheet(fresh);
-    else { toast(`${picks.length} medicine(s) added from the prescription`); go('vault'); }
+    else { toast(`${picks.length} medicine(s) added - confirm each dose & timing in the Vault to start reminders`); go('vault'); }
     syncReminders();
   },
   listen: async () => {
