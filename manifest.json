@@ -1,0 +1,9 @@
+{
+  "name": "MedPay - Family Health Passbook",
+  "short_name": "MedPay",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#eef4fc",
+  "theme_color": "#1d5fd6",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

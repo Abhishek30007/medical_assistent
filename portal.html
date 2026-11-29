@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MedPay Caregiver Portal</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { --fs: 15px; }
+    .portal { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+    .side { background: var(--surface); border-right: 1px solid var(--line); padding: 20px 14px; }
+    .side a { display: flex; gap: 10px; align-items: center; padding: 11px 12px; border-radius: 12px; color: var(--ink); text-decoration: none; margin-top: 4px; }
+    .side a.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+    .top { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .content { padding: 24px; display: grid; gap: 20px; grid-template-columns: 1fr 1fr; align-content: start; }
+    .full { grid-column: 1 / -1; }
+    .donut { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; }
+    .donut span { width: 116px; height: 116px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; }
+    .bars { display: flex; gap: 14px; align-items: flex-end; height: 140px; flex: 1; }
+    .bars div { flex: 1; display: grid; justify-items: center; gap: 6px; font-size: .8em; color: var(--ink-2); }
+    .bars i { width: 100%; max-width: 26px; background: var(--good); border-radius: 6px 6px 0 0; display: block; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 12px 10px; border-top: 1px solid var(--line); text-align: left; }
+    th { font-size: .8em; color: var(--ink-2); font-weight: 600; border-top: 0; }
+    @media (max-width: 860px) { .portal { grid-template-columns: 1fr; } .side { display: none; } .content { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="portal">
+    <aside class="side">
+      <div class="row" style="padding:0 8px 16px"><img src="icons/icon.svg" width="38" alt="" /><div><b class="brand">MedPay</b><br><span class="small muted">Caregiver Portal</span></div></div>
+      <a href="#" class="on">Overview</a>
+      <a href="#feed">Live Passbook</a>
+      <a href="#refill">Refill Radar</a>
+      <a href="#rules">Safety Rules</a>
+      <a href="#ai-schedules">AI Schedules</a>
+      <a href="#ai-warnings">AI Warnings</a>
+      <a href="#reports">Reports</a>
+    </aside>
+    <div>
+      <header class="top" id="top"></header>
+      <main class="content" id="portal"></main>
+    </div>
+  </div>
+  <script type="module" src="js/portal.js"></script>
+</body>
+</html>
