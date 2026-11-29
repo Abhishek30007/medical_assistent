@@ -337,9 +337,11 @@ export function getMedicine(id) {
 
 export function sourcesFor(med) {
   const q = med.generic.split(' ')[0];
+  // These are search/home pages for the user to open, not documents MedPay retrieved.
+  // Retrieved documents (with passages) come from agents/retrieval.js.
   return [
-    { label: 'DailyMed label (US NLM)', url: SOURCES.dailymed(q) },
-    { label: 'MedlinePlus (US NIH)', url: SOURCES.medlineplus(q) },
-    { label: 'CDSCO (India regulator)', url: SOURCES.cdsco },
+    { label: `Search DailyMed for ${q}`, url: SOURCES.dailymed(q) },
+    { label: `Search MedlinePlus for ${q}`, url: SOURCES.medlineplus(q) },
+    { label: 'CDSCO website (no public API)', url: SOURCES.cdsco },
   ];
 }

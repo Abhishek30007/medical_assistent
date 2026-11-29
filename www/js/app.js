@@ -9,6 +9,7 @@ import { buildSchedule, todayStatus, fmt12, today, defaultSlots, slotLabel } fro
 import * as native from './native.js';
 import * as scanner from './scanner.js';
 import * as cloud from './cloud.js';
+import { retrieveForMedicine, checkInteractionInEvidence, detectConflicts, validateCitation, toCitations } from './agents/retrieval.js';
 import { esc, icon, toast, sheet, closeSheet } from './ui.js';
 
 const app = document.getElementById('app');
@@ -211,7 +212,7 @@ function vault() {
   const v = validation();
   return `
   ${header('Medicine Vault')}
-  <p class="muted">Each medicine is checked against official drug data. The score shows how strongly official sources support taking it as entered - it is not a diagnosis.</p>
+  <p class="muted">Each medicine is checked against MedPay’s built-in reference table (a manual summary of official labels). Tap a medicine to see live official sources. The score is not a diagnosis.</p>
   <div class="btn-row" style="margin:12px 0"><a class="btn" href="#add">${icon('plus')} Add</a><button class="btn ghost" data-action="recheck">Run safety check</button></div>
   <div id="agent-steps"></div>
   <div class="stack">${v.results.map((r) => {
@@ -220,7 +221,7 @@ function vault() {
     return `<button class="card row" style="width:100%;text-align:left;cursor:pointer" data-action="med-detail" data-id="${e.id}">
       <span class="score ${r.band.key}">${r.score === null ? '?' : r.score + '%'}</span>
       <span class="grow"><b>${esc(e.name)} ${esc(e.strength)}${doseUnit(e.medId)}</b>${e.brand ? ` <span class="muted small">(${esc(e.brand)})</span>` : ''}<br>
-      <span class="small muted">${esc(sched)} · ${esc(mealText(e.meal))} · ${e.stock ?? '-'} left</span><br>
+      <span class="small muted">${e.verified === false ? '<b style="color:var(--warn)">Dose &amp; timing not confirmed - no reminders</b>' : esc(sched)} · ${esc(mealText(e.meal))} · ${e.stock ?? '-'} left</span><br>
       <span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span></span>
     </button>`;
   }).join('') || '<p class="muted">No medicines yet.</p>'}</div>`;
@@ -235,15 +236,45 @@ function medDetail(id) {
     <p><span class="pill ${r.band.key === 'unknown' ? 'grey' : r.band.key}">${esc(r.band.label)}</span> <span class="small muted">${esc(r.band.action)}</span></p>
     <h3 style="margin-top:14px">What the agent checked</h3>
     ${r.issues.map((i) => `<div class="issue"><span class="b ${i.severity}"></span><span>${esc(i.text)}</span></div>`).join('')}
-    ${med ? `<h3 style="margin-top:14px">Precautions</h3>
+    ${e.verified === false ? `<div class="card" style="background:var(--warn-soft);border-color:transparent;margin-top:10px"><b>Dose and timing not confirmed</b><br><span class="small">No reminders are set for this medicine until you confirm what your prescription says.</span><br><button class="btn sm" style="margin-top:8px" data-action="confirm-med" data-id="${id}">Confirm dose &amp; timing</button></div>` : ''}
+    <h3 style="margin-top:14px">Official sources (live)</h3>
+    <div id="live-evidence" class="small muted">${med || e.name ? 'Retrieving from DailyMed and MedlinePlus...' : ''}</div>
+    ${med ? `<h3 style="margin-top:14px">Precautions <span class="pill grey">MedPay summary - not live-retrieved</span></h3>
     <div class="issue"><b>How:</b>&nbsp;${esc(med.precautions.how)}</div>
     <div class="issue"><b>Avoid:</b>&nbsp;${esc(med.precautions.avoid.join('; '))}</div>
     <div class="issue"><b>Watch for:</b>&nbsp;${esc(med.precautions.watch.join('; '))}</div>
     <div class="issue"><b>If missed:</b>&nbsp;${esc(med.precautions.missed)}</div>` : ''}
-    <h3 style="margin-top:14px">Sources</h3>
-    ${r.sources.map((s) => `<div class="small"><a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`).join('') || '<p class="small muted">No official source found.</p>'}
+    <h3 style="margin-top:14px">Look it up yourself</h3>
+    ${r.sources.map((s) => `<div class="small"><a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`).join('') || '<p class="small muted">No reference available.</p>'}
     <div class="btn-row" style="margin-top:18px"><button class="btn quiet" data-action="stock" data-id="${id}">Update stock</button><button class="btn danger" data-action="delete-med" data-id="${id}">Remove</button></div>
     <p class="disclaimer">Never stop or change a medicine without asking your doctor.</p>`);
+  const name = med ? med.generic.split(' (')[0] : e.name;
+  retrieveForMedicine(name, { fetchImpl: native.httpFetch() }).then((res) => {
+    const box = document.getElementById('live-evidence');
+    if (box) box.innerHTML = evidenceHTML(res, 4);
+  });
+}
+
+// Renders retrieved evidence: source, document title, real URL, passage, timestamp, verification flag.
+// Every citation is re-checked against what was actually retrieved before it is shown.
+function evidenceHTML(res, max = 4) {
+  if (!res) return '';
+  const attempts = (res.attempts || []).map((a) => `${a.source}: ${a.outcome}${a.httpStatus ? ` (HTTP ${a.httpStatus})` : ''}`).join(' · ');
+  const dmBlocked = !native.isNative() && (res.attempts || []).some((a) => a.source === 'dailymed' && a.outcome === 'unavailable') && navigator.onLine;
+  const blockedNote = dmBlocked ? '<div class="small muted" style="margin-top:4px">DailyMed does not allow requests from web browsers (no CORS permission), so the web version cannot show official label sections. The Android app retrieves them.</div>' : '';
+  const shown = toCitations(res.evidence).filter((c) => validateCitation(c, res.evidence).valid);
+  const pick = [...shown.filter((c) => c.source === 'medlineplus').slice(0, 1), ...shown.filter((c) => c.source === 'dailymed' && /interaction|warning|contraindication|dosage/i.test(c.section))].slice(0, max);
+  const cards = pick.map((c) => `<div class="card" style="margin-top:8px;padding:12px">
+      <span class="pill info">${esc(c.sourceName)}</span> <span class="pill grey">${esc(c.section)}</span>
+      <div style="margin-top:6px"><b>${esc(c.title)}</b></div>
+      <div class="why" style="margin-top:6px">"${esc(c.passage)}"</div>
+      <div class="small muted" style="margin-top:6px"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url)}</a><br>Retrieved ${new Date(c.retrievedAt).toLocaleString('en-IN')} · Document ${esc(c.documentId.slice(0, 40))}</div>
+    </div>`).join('');
+  return `<div class="small" style="color:var(--ink)"><b>${esc(res.message || '')}</b></div>
+    ${cards}
+    <div class="small muted" style="margin-top:6px">${esc(attempts)}</div>${blockedNote}
+    ${(res.limitations || []).map((l) => `<div class="small muted" style="margin-top:4px">Limitation: ${esc(l)}</div>`).join('')}
+    <div class="small" style="margin-top:6px"><span class="pill warn">Needs verification by your doctor or pharmacist</span></div>`;
 }
 
 // ------------------------------------------------------------------ add
@@ -272,7 +303,7 @@ function add() {
 function fillMedForm(med, strength) {
   const s = document.getElementById('a-str');
   if (!s) return;
-  document.getElementById('a-match').innerHTML = med ? `Matched: <b>${esc(med.generic)}</b> · ${esc(med.class)}` : 'Not in the official reference table - it can be added but not checked.';
+  document.getElementById('a-match').innerHTML = med ? `Matched: <b>${esc(med.generic)}</b> · ${esc(med.class)}` : 'Not in MedPay’s reference table - it can be added, but MedPay cannot check it. Ask your pharmacist.';
   s.innerHTML = med ? med.strengths.map((x) => `<option ${x === strength ? 'selected' : ''}>${x}</option>`).join('') : '<option value="">-</option>';
   if (med) { document.getElementById('a-times').value = String(med.defaultTimes); document.getElementById('a-meal').value = med.meal; }
 }
@@ -422,7 +453,7 @@ function interactions() {
   const v = validation();
   return `
   ${header('Interactions & conflicts')}
-  <p class="muted">The Validation Agent compared every medicine with your conditions and with each other, using official label data.</p>
+  <p class="muted">The Validation Agent compared every medicine with your conditions and with each other, using MedPay’s built-in table (summarised from official labels - not live-retrieved). Open a medicine in the Vault for live official sources.</p>
   <details class="card" style="margin:12px 0"><summary><b>What the agent did</b> (${v.steps.length} tool calls)</summary><div class="steps">${v.steps.map((s) => `<div><code>${s.tool}</code> - ${esc(s.detail)}</div>`).join('')}</div></details>
   ${v.conflicts.length ? v.conflicts.map((c, i) => `
     <div class="card" style="margin-top:12px">
@@ -431,7 +462,7 @@ function interactions() {
       <div class="why"><b>Why:</b> ${esc(c.why)}</div>
       <p class="small"><b>Source:</b> ${c.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ')}</p>
       <div class="btn-row"><button class="btn sm" data-action="send-doctor" data-i="${i}">Send to doctor</button><a class="btn sm ghost" href="tel:">Call pharmacist</a></div>
-    </div>`).join('') : `<div class="card" style="margin-top:12px"><span class="pill good">No conflicts found</span><p>Your medicines and conditions show no known conflicts in the official reference data.</p></div>`}
+    </div>`).join('') : `<div class="card" style="margin-top:12px"><span class="pill good">No conflicts found</span><p>MedPay’s built-in table lists no conflicts for these medicines. This is not proof that they are safe together - open each medicine in the Vault to check its official label, and confirm with your pharmacist.</p></div>`}
   <p class="disclaimer">MedPay never tells you to stop a medicine. Conflicts are sent to your doctor for a decision.</p>`;
 }
 
@@ -480,6 +511,8 @@ function aiBubble(res, i) {
   return `<div class="bubble ai">${esc(res.reply)}
     ${res.why ? `<div class="why"><b>Why:</b> ${esc(res.why)}</div>` : ''}
     ${res.sources ? `<div class="small" style="margin-top:6px">${res.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ')}</div>` : ''}
+    ${res.live ? `<div style="margin-top:8px">${res.liveResult ? liveCheckHTML(res) : '<span class="small muted">Retrieving official sources...</span>'}</div>` : ''}
+    ${res.needsHumanVerification && !res.live ? '<div class="small" style="margin-top:6px"><span class="pill warn">Needs verification by your doctor, pharmacist or dietitian</span></div>' : ''}
     ${res.tasks ? `<div class="small muted" style="margin-top:6px">Tools used: ${res.tasks.join(', ')}</div>` : ''}
     ${res.action && res.action.type !== 'log' && i !== undefined && !res.done ? `<div class="btn-row" style="margin-top:10px"><button class="btn sm" data-action="ai-approve" data-i="${i}">${actionLabel(res.action)}</button><button class="btn sm ghost" data-action="ai-decline" data-i="${i}">Not now</button></div>` : ''}
     ${res.done ? `<div class="small" style="margin-top:6px">${esc(res.done)}</div>` : ''}
@@ -517,6 +550,28 @@ function askHelper(text) {
   chat.push(res);
   render();
   setTimeout(() => document.getElementById('ai-chat')?.lastElementChild?.scrollIntoView({ behavior: 'smooth' }), 50);
+  if (res.live) {
+    retrieveForMedicine(res.live.medicine, { fetchImpl: native.httpFetch() }).then((r) => {
+      res.liveResult = r;
+      // Check each current medicine against the retrieved label; absence is never reported as safe.
+      res.labelChecks = r.evidence.length ? res.live.compareWith.filter((n) => n.toLowerCase() !== res.live.medicine.toLowerCase()).map((n) => {
+        const check = checkInteractionInEvidence(r.evidence, n);
+        const local = res.live.localInteractions.some((t) => t.toLowerCase().includes(n.toLowerCase()));
+        return { name: n, check, conflict: detectConflicts(local, check) };
+      }) : [];
+      if (route() === 'helper') render();
+    });
+  }
+}
+
+function liveCheckHTML(res) {
+  const r = res.liveResult;
+  const all = res.labelChecks || [];
+  if (all.length && all.every((c) => c.check.result === 'no_data')) {
+    return `<div class="issue"><span class="b unknown"></span><span>The official label (DailyMed) could not be retrieved, so ${esc(res.live.medicine)} was not checked against ${esc(all.map((c) => c.name).join(', '))}. This does not mean it is safe.</span></div>${evidenceHTML(r, 2)}`;
+  }
+  const checks = all.map((c) => `<div class="issue"><span class="b ${c.check.result === 'mentioned' ? 'high' : 'unknown'}"></span><span>${esc(c.check.message)}${c.conflict.conflict ? `<br><b>${esc(c.conflict.message)}</b>` : ''}${c.check.evidence ? `<div class="why">"${esc(c.check.evidence.passage)}"<br><a href="${esc(c.check.evidence.url)}" target="_blank" rel="noopener">${esc(c.check.evidence.title.slice(0, 80))}</a></div>` : ''}</span></div>`).join('');
+  return `${checks ? `<div class="small"><b>Official label check against your medicines:</b></div>${checks}` : ''}${evidenceHTML(r, 2)}`;
 }
 
 // ------------------------------------------------------------------ profile & summary
@@ -562,7 +617,7 @@ function summaryText() {
     `\nMedicines and timings:`,
     ...sched.map((s) => `  ${fmt12(s.time)} - ${s.name} (${mealText(s.meal)})`),
     `\nLast 7 days adherence: ${adh.pct}% (${adh.taken} of ${adh.total} doses)`,
-    v.conflicts.length ? `\nOpen conflicts for doctor review:\n${v.conflicts.map((c) => `  - ${c.title} (evidence score ${c.score}%): ${c.why}`).join('\n')}` : '\nNo medicine conflicts found in official data.',
+    v.conflicts.length ? `\nOpen conflicts for doctor review:\n${v.conflicts.map((c) => `  - ${c.title} (evidence score ${c.score}%): ${c.why}`).join('\n')}` : '\nNo conflicts listed in the MedPay built-in table (not proof of safety - please review).',
     `\nDiet focus: ${d.highlight.map((h) => d.targets.find((t) => t.id === h)?.label).join(', ') || 'balanced diet'}${d.avoid.length ? `; avoid ${d.avoid.map((a) => a.name).join(', ')}` : ''}`,
     `\nGenerated by MedPay on ${new Date().toLocaleDateString('en-IN')}. For discussion with a doctor - not a prescription.`,
   ].join('\n');
@@ -689,6 +744,25 @@ const actions = {
     document.getElementById('agent-steps').innerHTML = `<div class="card soft"><b>${icon('ai', 18)} Validation Agent ran ${v.steps.length} tools</b><div class="steps">${v.steps.map((s) => `<div><code>${s.tool}</code> - ${esc(s.detail)}</div>`).join('')}</div></div>`;
   },
   'med-detail': (el) => medDetail(el.dataset.id),
+  'confirm-med': (el) => {
+    const e = state.meds.find((m) => m.id === el.dataset.id);
+    const med = getMedicine(e.medId);
+    const opt = (v, sel, label = v) => `<option value="${v}" ${String(v) === String(sel) ? 'selected' : ''}>${label}</option>`;
+    sheet(`<h2 style="margin-top:0">Confirm ${esc(e.name)}</h2>
+      <p class="muted small">Copy these from your prescription or the doctor's instructions. MedPay will not guess a dose or schedule.</p>
+      <label for="c-str">Strength</label><select id="c-str">${(med?.strengths || [e.strength]).map((s) => opt(s, e.strength, `${s} ${doseUnit(e.medId)}`)).join('')}</select>
+      <label for="c-times">Times a day (as prescribed)</label><select id="c-times">${[1, 2, 3].map((n) => opt(n, e.times)).join('')}</select>
+      <label for="c-meal">How the doctor said to take it</label><select id="c-meal">${['after', 'before', 'with', 'empty', 'any'].map((m) => opt(m, e.meal, mealText(m))).join('')}</select>
+      <button class="btn block" style="margin-top:16px" data-action="confirm-med-save" data-id="${e.id}">Save and start reminders</button>`);
+  },
+  'confirm-med-save': (el) => {
+    update((s) => {
+      const e = s.meds.find((m) => m.id === el.dataset.id);
+      e.strength = +document.getElementById('c-str').value; e.times = +document.getElementById('c-times').value;
+      e.meal = document.getElementById('c-meal').value; e.doctorMeal = e.meal; e.verified = true; e.slots = null;
+    });
+    closeSheet(); toast('Confirmed - reminders are on for this medicine'); syncReminders();
+  },
   'delete-med': async (el) => {
     if (!(await native.verifyBiometric(state.settings.biometric))) return toast('Biometric check failed');
     update((s) => { s.meds = s.meds.filter((m) => m.id !== el.dataset.id); });
