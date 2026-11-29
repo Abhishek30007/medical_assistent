@@ -3,6 +3,8 @@ import { MEDICINES, CONDITIONS, getMedicine, findMedicine, sourcesFor } from './
 import { runValidation, mealText } from './agents/validation.js';
 import { runDiet } from './agents/diet.js';
 import { interpret } from './agents/helper.js';
+import { planGoal, approvalRecord, warningRecords } from './agents/goal-agent.js';
+import { goalPlanHTML } from './agents/goal-view.js';
 import { buildSchedule, todayStatus, fmt12, today, defaultSlots, slotLabel } from './schedule.js';
 import * as native from './native.js';
 import * as scanner from './scanner.js';
@@ -491,7 +493,7 @@ function helper() {
   ${header('AI Helper')}
   <p class="muted small">Give a goal in your own words. The helper uses app tools (match, check, schedule, diet) and always asks before acting.</p>
   <div class="chips" style="margin:10px 0">${prompts.map((p) => `<button class="chip" data-action="ai-prompt" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}</div>` : aiBubble(m, i))).join('')}</div>
+  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}</div>` : m.goalPlan ? goalPlanHTML(m, i) : aiBubble(m, i))).join('')}</div>
   <div class="row" style="margin-top:14px"><input id="ai-text" placeholder="Ask MedPay..." /><button class="btn sm" data-action="ai-send">Send</button><button class="icon-btn" data-action="ai-mic" aria-label="Speak">${icon('mic')}</button></div>`;
 }
 
@@ -499,6 +501,13 @@ function askHelper(text) {
   if (!text) return;
   chat.push({ me: true, text });
   const res = interpret(text, state);
+  // Schedule / precautions goals go to the goal agent: a visible plan with at most two tasks to approve.
+  if (res.intent === 'schedule' && state.meds.length) {
+    chat.push({ goalPlan: planGoal(text, state), taskState: {} });
+    render();
+    setTimeout(() => document.getElementById('ai-chat')?.lastElementChild?.scrollIntoView({ behavior: 'smooth' }), 50);
+    return;
+  }
   if (res.action?.type === 'log') {
     const entry = state.meds.find((m) => m.id === res.action.entryId);
     const dose = todayStatus(state).find((d) => d.entryId === entry.id && !['taken', 'skipped'].includes(d.status)) || todayStatus(state).find((d) => d.entryId === entry.id);
@@ -781,6 +790,36 @@ const actions = {
     }
     if (a.type === 'report') { await actions['send-doctor'](); res.done = '✓ Report prepared for your doctor.'; }
     render();
+  },
+  // Goal agent: each task runs only when the user approves it.
+  'goal-approve': async (el) => {
+    const entry = chat[+el.dataset.i];
+    const plan = entry?.goalPlan;
+    const task = el.dataset.task;
+    if (!plan || entry.taskState[task]) return;
+    if (task === 'reminders') {
+      const at = new Date().toISOString();
+      update((s) => {
+        s.agent ||= { approved: [], warnings: [] };
+        s.agent.approved = [approvalRecord(plan, at), ...(s.agent.approved || []).filter((a) => a.proposalId !== plan.id)].slice(0, 10);
+        if (plan.warnings.length) s.agent.warnings = [...warningRecords(plan, at), ...(s.agent.warnings || [])].slice(0, 30);
+      });
+      const ok = await native.askNotificationPermission();
+      await syncReminders();
+      entry.taskState.reminders = 'approved';
+      toast(ok ? 'Reminders on for every dose in the schedule' : 'Schedule approved. Allow notifications in Profile to get alerts.');
+    }
+    if (task === 'draft' && plan.draft) {
+      update((s) => { s.reports.push({ type: 'doctor-questions', date: today(), at: new Date().toISOString(), text: `Questions for doctor/pharmacist prepared (${plan.warnings.length} warning(s))` }); });
+      entry.taskState.draft = 'approved';
+      if (navigator.share) { try { await navigator.share({ title: 'MedPay - questions for my doctor', text: plan.draft.text }); } catch { /* cancelled */ } }
+      else { await navigator.clipboard?.writeText(plan.draft.text).catch(() => {}); toast('Questions copied - paste them to your doctor or pharmacist'); }
+    }
+    render();
+  },
+  'goal-decline': (el) => {
+    const entry = chat[+el.dataset.i];
+    if (entry?.goalPlan && !entry.taskState[el.dataset.task]) { entry.taskState[el.dataset.task] = 'declined'; render(); }
   },
   'ai-decline': (el) => { chat[+el.dataset.i].done = 'Okay - nothing was changed.'; render(); },
   notif: async () => {
