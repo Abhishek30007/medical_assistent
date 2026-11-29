@@ -10,6 +10,8 @@ import { retrieveForMedicine, checkInteractionInEvidence, detectConflicts, valid
 import { esc, icon, toast, sheet, closeSheet } from './ui.js';
 import { agentClient, agentContext } from './agents/agent-client.js';
 import { agentAnswerHTML, applyApprovedSchedule, agentWarningsRecord, vaultLabels } from './agents/agent-view.js';
+import { planGoal, approvalRecord, warningRecords } from './agents/goal-agent.js';
+import { goalPlanHTML } from './agents/goal-view.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -549,7 +551,7 @@ function helper() {
   <p class="muted small">Give a goal in your own words. The helper uses app tools (match, check, schedule, diet) and always asks before acting.</p>
   <div class="small" style="margin-top:6px">${aiStatusHTML()}</div>
   <div class="chips" style="margin:10px 0">${prompts.map((p) => `<button class="chip" data-action="ai-prompt" data-text="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}</div>` : m.agent ? agentAnswerHTML(m, i) : aiBubble(m, i))).join('')}</div>
+  <div class="chat" id="ai-chat">${chat.map((m, i) => (m.me ? `<div class="bubble me">${esc(m.text)}</div>` : m.agent ? agentAnswerHTML(m, i) : m.goalPlan ? goalPlanHTML(m, i) : aiBubble(m, i))).join('')}</div>
   <div class="row" style="margin-top:14px"><input id="ai-text" placeholder="Ask MedPay..." ${aiBusy ? 'disabled' : ''} /><button class="btn sm" data-action="ai-send" ${aiBusy ? 'disabled' : ''}>Send</button><button class="icon-btn" data-action="ai-mic" aria-label="Speak">${icon('mic')}</button></div>`;
 }
 
@@ -562,7 +564,7 @@ function aiStatusHTML() {
 const scrollChat = () => setTimeout(() => document.getElementById('ai-chat')?.lastElementChild?.scrollIntoView({ behavior: 'smooth' }), 50);
 
 // Recent turns for the agent's context: the user's words and the helper's short replies.
-const chatHistory = () => chat.filter((m) => !m.pending).slice(-8).map((m) => (m.me ? { role: 'user', text: m.text } : { role: 'model', text: m.agent ? m.res?.answer?.summary || '' : m.reply || '' }));
+const chatHistory = () => chat.filter((m) => !m.pending).slice(-8).map((m) => (m.me ? { role: 'user', text: m.text } : { role: 'model', text: m.agent ? m.res?.answer?.summary || '' : m.goalPlan ? m.goalPlan.summary : m.reply || '' }));
 
 async function askHelper(text) {
   if (!text || aiBusy) return;
@@ -599,6 +601,13 @@ async function askHelper(text) {
 function askOffline(text, note) {
   chat.push({ me: true, text });
   const res = interpret(text, state);
+  // Schedule / precautions goals go to the goal agent: a visible plan with at most two tasks to approve.
+  if (res.intent === 'schedule' && state.meds.length) {
+    const plan = planGoal(text, state);
+    chat.push({ goalPlan: plan, taskState: {}, done: note || '' });
+    render(); scrollChat();
+    return;
+  }
   if (note) res.why = res.why ? `${note} ${res.why}` : note;
   if (res.action?.type === 'log') {
     const entry = state.meds.find((m) => m.id === res.action.entryId);
@@ -905,6 +914,35 @@ const actions = {
     }
     if (a.type === 'report') { await actions['send-doctor'](); res.done = '✓ Report prepared for your doctor.'; }
     render();
+  },
+  // Goal agent: each task runs only when the user approves it.
+  'goal-approve': async (el) => {
+    const entry = chat[+el.dataset.i];
+    const plan = entry?.goalPlan;
+    const task = el.dataset.task;
+    if (!plan || entry.taskState[task]) return;
+    if (task === 'reminders') {
+      const at = new Date().toISOString();
+      update((s) => {
+        s.agent.approved = [approvalRecord(plan, at), ...s.agent.approved.filter((a) => a.proposalId !== plan.id)].slice(0, 10);
+        if (plan.warnings.length) s.agent.warnings = [...warningRecords(plan, at), ...s.agent.warnings].slice(0, 30);
+      });
+      const ok = await native.askNotificationPermission();
+      await syncReminders();
+      entry.taskState.reminders = 'approved';
+      toast(ok ? 'Reminders on for every dose in the schedule' : 'Schedule approved. Allow notifications in Profile to get alerts.');
+    }
+    if (task === 'draft' && plan.draft) {
+      update((s) => { s.reports.push({ type: 'doctor-questions', date: today(), at: new Date().toISOString(), text: `Questions for doctor/pharmacist prepared (${plan.warnings.length} warning(s))` }); });
+      entry.taskState.draft = 'approved';
+      if (navigator.share) { try { await navigator.share({ title: 'MedPay - questions for my doctor', text: plan.draft.text }); } catch { /* cancelled */ } }
+      else { await navigator.clipboard?.writeText(plan.draft.text).catch(() => {}); toast('Questions copied - paste them to your doctor or pharmacist'); }
+    }
+    render();
+  },
+  'goal-decline': (el) => {
+    const entry = chat[+el.dataset.i];
+    if (entry?.goalPlan && !entry.taskState[el.dataset.task]) { entry.taskState[el.dataset.task] = 'declined'; render(); }
   },
   'ai-decline': (el) => { chat[+el.dataset.i].done = 'Okay - nothing was changed.'; render(); },
   // The only place an agent schedule is approved: the user's own button press.
