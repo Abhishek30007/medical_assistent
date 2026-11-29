@@ -1175,7 +1175,7 @@ function startCloud() {
       } else {
         // New account: start fresh (a previous user's or the demo's data is never carried over).
         replace({ account, settings: { ...state.settings } });
-        toast('Signed in');
+        toast(cloud.isLocalUser(u) ? 'Signed in with a demo account saved on this device (cloud sign-in is not set up yet)' : 'Signed in');
       }
       if (route() === 'login') go(state.profile ? 'home' : 'mode'); else render();
     } catch (e) {

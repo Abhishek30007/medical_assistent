@@ -13,7 +13,7 @@ let view = null;        // patient data loaded from Firestore (caregiver view), 
 let viewError = '';
 let authUser = null;
 // Signed in as a caregiver: show only a patient loaded from the cloud, never this browser's local data.
-const S = () => view || (authUser ? { profile: null, meds: [], log: [], agent: { approved: [], warnings: [] }, reports: [], settings: state.settings } : state);
+const S = () => view || (authUser && !cloud.isLocalUser(authUser) ? { profile: null, meds: [], log: [], agent: { approved: [], warnings: [] }, reports: [], settings: state.settings } : state);
 const PID_KEY = 'medpay.portal.patient';
 const savedPid = () => { try { return localStorage.getItem(PID_KEY) || ''; } catch { return ''; } };
 
@@ -212,7 +212,13 @@ document.addEventListener('click', async (e) => {
 subscribe(() => { if (!view) render(); });
 if (cloud.cloudEnabled) {
   cloud.useAppName('medpay-portal');
-  cloud.onAuth((u) => { authUser = u; if (!u) { view = null; viewError = ''; render(); } else if (savedPid()) loadPatient(savedPid()); else render(); });
+  cloud.onAuth((u) => {
+    authUser = u;
+    if (!u) { view = null; viewError = ''; render(); }
+    else if (cloud.isLocalUser(u)) { view = null; render(); toast('Demo account on this device - showing the patient saved here (cloud sign-in is not set up yet)'); }
+    else if (savedPid()) loadPatient(savedPid());
+    else render();
+  });
   cloud.load().catch(() => {});
 }
 window.addEventListener('online', render);
