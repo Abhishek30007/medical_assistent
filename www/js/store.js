@@ -17,6 +17,10 @@ const blank = () => ({
   lastValidation: null,
   // From the Gemini agent: schedules the user approved, and warnings shown to them (for the caregiver portal).
   agent: { approved: [], warnings: [] },
+  // Firebase: the signed-in account ({ uid, email }), or demo: true for the offline demo (no account).
+  account: null,
+  demo: false,
+  caregivers: [], // [{ uid, label }] caregivers this user authorised to read their records
 });
 
 export let state = load();
@@ -29,10 +33,18 @@ function load() {
   } catch { return blank(); }
 }
 
+let syncHook = null;
+// cloud sync (cloud/cloud.js) registers here to mirror local changes to Firestore
+export function setSyncHook(fn) { syncHook = fn; }
+
 export function save() {
   localStorage.setItem(KEY, JSON.stringify(state));
   listeners.forEach((fn) => fn(state));
+  syncHook?.(state);
 }
+
+// Replaces the whole store (e.g. with the data loaded from Firestore after sign-in).
+export function replace(next) { state = { ...blank(), ...next }; save(); }
 
 export function update(fn) { fn(state); save(); }
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -59,6 +71,7 @@ export function loadDemo() {
       meals: { breakfast: '08:00', lunch: '13:00', dinner: '20:30' }, mode: 'senior',
     },
     meds,
+    demo: true,
   };
   // 7 days of history for the adherence chart
   const now = new Date();

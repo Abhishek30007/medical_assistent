@@ -8,3 +8,9 @@ ios/
 
 # backend document cache
 server/.cache/
+
+# Firebase: never commit service-account keys or emulator data
+service-account*.json
+*-firebase-adminsdk-*.json
+.firebase/
+emulator-data/

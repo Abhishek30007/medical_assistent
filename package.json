@@ -13,7 +13,8 @@
     "cap:sync": "npx cap sync",
     "cap:open:android": "npx cap open android",
     "test:agent": "node --test \"tests/agent/*.test.mjs\"",
-    "test:live:gemini": "node --env-file-if-exists=.env --test \"tests/integration/gemini.live.test.mjs\""
+    "test:live:gemini": "node --env-file-if-exists=.env --test \"tests/integration/gemini.live.test.mjs\"",
+    "test:firebase": "firebase emulators:exec --project demo-medpay --only auth,firestore \"node --test tests/firebase/rules.test.mjs tests/firebase/auth-sync.test.mjs\""
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
@@ -21,11 +22,14 @@
     "@capacitor/local-notifications": "^6.1.0",
     "@capgo/capacitor-native-biometric": "^6.0.0",
     "@google/genai": "^3.6.1",
+    "firebase-admin": "^12.7.0",
     "pdfjs-dist": "^4.10.38"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.0",
+    "@firebase/rules-unit-testing": "^3.0.4",
     "@techstark/opencv-js": "4.10.0-release.1",
+    "firebase": "^10.14.1",
     "tesseract.js": "5.1.1",
     "tesseract.js-core": "5.1.1"
   }
